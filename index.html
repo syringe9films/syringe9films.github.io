@@ -724,7 +724,7 @@
     <button class="btn ghost editor-only" id="open-import">Импорт из Discord</button>
     <button class="btn ghost editor-only" id="open-theme">Цвет</button>
     <button class="btn ghost editor-only" id="export">Скачать копию</button>
-    <span class="build" id="build">сборка 33 · 29.11</span>
+    <span class="build" id="build">сборка 34 · 29.11</span>
     <span class="who" id="who"><button class="linkbtn" id="login-link">Вход для редакторов</button></span>
   </div>
 </div>
@@ -1008,6 +1008,21 @@
 
   /* ---------- локальный режим (без ключей) ---------- */
   function lsave(){ls('kino-local',JSON.stringify(films))}
+
+  /* Если база не отвечает, а молча висит (так бывает при блокировке на
+     уровне провайдера), ждать её бесконечно нельзя — человек уйдёт раньше.
+     Через семь секунд берём копию. */
+  function withTimeout(p,ms,msg){
+    return new Promise(function(res,rej){
+      var done=false;
+      var t=setTimeout(function(){
+        if(done)return; done=true;
+        rej(new Error(msg||'база не ответила вовремя'));
+      },ms);
+      p.then(function(v){if(!done){done=true;clearTimeout(t);res(v)}},
+             function(e){if(!done){done=true;clearTimeout(t);rej(e)}});
+    });
+  }
 
   function mapFilm(r){
     return {id:r.id,title:r.title,year:r.year,score:parseFloat(r.score),note:r.note||'',
@@ -3062,7 +3077,10 @@
     if(tgl)tgl.style.display='none';
     if(window.console&&console.error)console.error('Аукцион не запустился:',e);
   }
-  boot.then(loadTheme).then(pull).then(render).catch(function(e){
+  /* Ограничение накрывает всю цепочку, а не только список: тема грузится
+     из той же базы, и если висит она, до списка дело просто не дойдёт. */
+  withTimeout(boot.then(loadTheme).then(pull),7000)
+    .then(render).catch(function(e){
     /* до базы не достучались — пробуем копию рядом со страницей */
     return pullSnapshot().then(function(){
       render();
