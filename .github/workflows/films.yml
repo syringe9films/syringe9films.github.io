@@ -1,0 +1,44 @@
+name: Обновить копию списка фильмов
+
+on:
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Забрать список из базы
+        run: |
+          curl -sS --fail --max-time 60 \
+            -H "apikey: sb_publishable_B7Y0znt949hmxjuEDgwj0w_mEkYg4r8" \
+            "https://qpgnsnlfhuttghejoery.supabase.co/rest/v1/films?select=id,title,year,score,note,watched,director,genres,created_at&order=created_at.asc" \
+            -o films.raw.json
+          python3 - <<'PY'
+          import json
+          rows = json.load(open('films.raw.json', encoding='utf-8'))
+          assert isinstance(rows, list), 'база вернула не список'
+          assert len(rows) > 0, 'база вернула пустой список'
+          json.dump(rows, open('films.json', 'w', encoding='utf-8'),
+                    ensure_ascii=False, separators=(',', ':'))
+          print('фильмов в копии:', len(rows))
+          PY
+          rm -f films.raw.json
+
+      - name: Сохранить, если изменилось
+        run: |
+          if git diff --quiet -- films.json; then
+            echo "список не менялся, коммит не нужен"
+            exit 0
+          fi
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add films.json
+          git commit -m "Обновлена копия списка фильмов"
+          git push
