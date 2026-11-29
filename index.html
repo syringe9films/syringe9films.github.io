@@ -724,7 +724,7 @@
     <button class="btn ghost editor-only" id="open-import">Импорт из Discord</button>
     <button class="btn ghost editor-only" id="open-theme">Цвет</button>
     <button class="btn ghost editor-only" id="export">Скачать копию</button>
-    <span class="build" id="build">сборка 31 · 07.11</span>
+    <span class="build" id="build">сборка 33 · 29.11</span>
     <span class="who" id="who"><button class="linkbtn" id="login-link">Вход для редакторов</button></span>
   </div>
 </div>
@@ -928,11 +928,42 @@
   function ls(k,v){try{return v===undefined?localStorage.getItem(k):(v===null?localStorage.removeItem(k):localStorage.setItem(k,v))}catch(e){return null}}
 
   /* ---------- обмен с сервером ---------- */
+
+  /* В старых браузерах fetch отсутствует. Тогда список фильмов не грузился,
+     хотя всё остальное работало: аукцион живёт в памяти браузера и сети не
+     требует — отсюда картина «аукцион есть, фильмов нет». Подменяем fetch на
+     XMLHttpRequest с тем же обращением, он есть везде. */
+  var hasFetch=(typeof window.fetch==='function');
+  function httpSend(url,o){
+    o=o||{};
+    if(hasFetch)return window.fetch(url,o);
+    return new Promise(function(res,rej){
+      var x=new XMLHttpRequest();
+      try{x.open(o.method||'GET',url,true)}catch(e){rej(e);return}
+      var hh=o.headers||{},k;
+      for(k in hh)if(Object.prototype.hasOwnProperty.call(hh,k)){
+        try{x.setRequestHeader(k,hh[k])}catch(e){}
+      }
+      x.onload=function(){
+        res({status:x.status,ok:x.status>=200&&x.status<300,
+          json:function(){
+            return new Promise(function(r2,j2){
+              try{r2(JSON.parse(x.responseText||'null'))}catch(e){j2(e)}
+            });
+          },
+          text:function(){return Promise.resolve(x.responseText||'')}});
+      };
+      x.onerror=function(){rej(new Error('нет связи с сервером'))};
+      x.ontimeout=function(){rej(new Error('сервер не ответил вовремя'))};
+      try{x.send(o.body||null)}catch(e){rej(e)}
+    });
+  }
+
   function api(path,opts){
     opts=opts||{};
     var hh={'apikey':SUPABASE_KEY,'Authorization':'Bearer '+((tok&&tok.access_token)||SUPABASE_KEY),'Content-Type':'application/json'};
     if(opts.prefer)hh['Prefer']=opts.prefer;
-    return fetch(base+path,{method:opts.method||'GET',headers:hh,body:opts.body?JSON.stringify(opts.body):undefined})
+    return httpSend(base+path,{method:opts.method||'GET',headers:hh,body:opts.body?JSON.stringify(opts.body):undefined})
       .catch(function(e){
         // перенаправление не настроено — пробуем напрямую
         if(dropProxy())return api(path,opts);
@@ -949,7 +980,7 @@
       });
   }
   function auth(grant,body){
-    return fetch(base+'/auth/v1/token?grant_type='+grant,{
+    return httpSend(base+'/auth/v1/token?grant_type='+grant,{
       method:'POST',headers:{'apikey':SUPABASE_KEY,'Content-Type':'application/json'},body:JSON.stringify(body)
     }).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error_description||j.msg||j.message||'Не удалось войти');return j})});
   }
@@ -978,6 +1009,39 @@
   /* ---------- локальный режим (без ключей) ---------- */
   function lsave(){ls('kino-local',JSON.stringify(films))}
 
+  function mapFilm(r){
+    return {id:r.id,title:r.title,year:r.year,score:parseFloat(r.score),note:r.note||'',
+            director:r.director||'',genres:r.genres||'',
+            watched:r.watched,created:new Date(r.created_at||Date.now()).getTime()};
+  }
+
+  /* Запасная копия списка лежит рядом со страницей, на том же адресе, и
+     обновляется сама раз в несколько часов. Нужна она тем, у кого браузер
+     почему-либо не достукивается до базы: страница у них открывается, значит,
+     и копия придёт. Лучше список вчерашней свежести, чем пустая страница. */
+  var fromSnapshot=false;
+  function pullSnapshot(){
+    return httpSend('films.json?v='+Date.now(),{})
+      .then(function(r){
+        if(!r.ok)throw new Error('копии нет');
+        return r.json();
+      })
+      .then(function(rows){
+        if(!rows||!rows.length)throw new Error('копия пуста');
+        films=rows.map(mapFilm);
+        fromSnapshot=true;
+        return films;
+      });
+  }
+  function snapshotDate(){
+    var t=0;
+    films.forEach(function(f){if(f.created>t)t=f.created});
+    if(!t)return '';
+    var d=new Date(t), m=['января','февраля','марта','апреля','мая','июня',
+      'июля','августа','сентября','октября','ноября','декабря'];
+    return d.getDate()+' '+m[d.getMonth()];
+  }
+
   function pull(){
     if(!REMOTE){
       try{films=JSON.parse(ls('kino-local')||'[]')}catch(e){films=[]}
@@ -988,12 +1052,11 @@
        того, кто добавил фильм, и попадать в ответ посетителю ей незачем. */
     return api('/rest/v1/films?select=id,title,year,score,note,watched,director,genres,created_at')
       .then(function(rows){
-      films=(rows||[]).map(function(r){
-        return {id:r.id,title:r.title,year:r.year,score:parseFloat(r.score),note:r.note||'',
-                director:r.director||'',genres:r.genres||'',
-                watched:r.watched,created:new Date(r.created_at||Date.now()).getTime()};
-      });
-      say('');
+      films=(rows||[]).map(mapFilm);
+      fromSnapshot=false;
+      /* Пустой список и оборванная связь выглядят одинаково — пустой страницей.
+         Поэтому называем вещи своими именами. */
+      say(films.length?'':'База ответила, но список фильмов пуст.',!films.length);
     });
   }
   function push(op,rec){
@@ -2331,7 +2394,7 @@
     if(!force&&rates&&(Date.now()-ratesAt)<6*3600*1000)return Promise.resolve(rates);
     if(!SUPABASE_URL)return Promise.resolve(rates);
     ratesBusy=true;
-    return fetch(daProxyUrl(),{
+    return httpSend(daProxyUrl(),{
       method:'POST',
       headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY,
                'Authorization':'Bearer '+SUPABASE_KEY},
@@ -2371,7 +2434,7 @@
   }
   function daProxy(body){
     if(!da.token)return Promise.reject(new Error('нет токена DonationAlerts'));
-    return fetch(daProxyUrl(),{
+    return httpSend(daProxyUrl(),{
       method:'POST',
       headers:{'Content-Type':'application/json','x-da-token':da.token,
                'apikey':SUPABASE_KEY,'Authorization':'Bearer '+SUPABASE_KEY},
@@ -2950,6 +3013,7 @@
   var updateSeen=false;
   function checkUpdate(){
     if(updateSeen||location.protocol==='file:')return;
+    if(!hasFetch)return;
     fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})
       .then(function(r){return r.ok?r.text():null})
       .then(function(t){
@@ -2999,8 +3063,27 @@
     if(window.console&&console.error)console.error('Аукцион не запустился:',e);
   }
   boot.then(loadTheme).then(pull).then(render).catch(function(e){
-    say('Не удалось загрузить список: '+(e.message||'нет связи с базой'),true);
-    $('#list').innerHTML='<div class="empty">Список не загрузился. Обновите страницу.</div>';
+    /* до базы не достучались — пробуем копию рядом со страницей */
+    return pullSnapshot().then(function(){
+      render();
+      var d=snapshotDate();
+      say('Свежий список не загрузился, показана сохранённая копия'+
+          (d?' за '+d:'')+'. Оценки могли измениться.',false);
+    }).catch(function(){ throw e });
+  }).catch(function(e){
+    var raw=e&&e.message?e.message:'';
+    /* браузеры пишут это по-английски и невнятно — переводим в причину */
+    var why=raw;
+    if(!raw)why='нет связи с базой';
+    else if(/failed to fetch|networkerror|load failed|нет связи с сервером/i.test(raw))
+      why='браузер не смог соединиться с базой — проверьте интернет, блокировщик рекламы и расширения';
+    else if(/timeout|не ответил вовремя/i.test(raw))
+      why='база не ответила вовремя';
+    else if(/JWT|apikey|api key|401|403/i.test(raw))
+      why='база отказала в доступе ('+raw+')';
+    say('Не удалось загрузить список: '+why,true);
+    $('#list').innerHTML='<div class="empty">Список не загрузился: '+esc(why)+
+      '<br><small>Обновите страницу через Ctrl+F5. Если не поможет — покажите этот текст Мовсару.</small></div>';
   });
 })();
 </script>
