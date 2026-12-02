@@ -1,0 +1,228 @@
+name: Докачать обложки фильмов
+
+on:
+  schedule:
+    - cron: '47 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: repo-writes
+  cancel-in-progress: false
+
+jobs:
+  posters:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Подготовить Python
+        run: pip install --quiet pillow
+
+      - name: Найти и скачать обложки
+        run: |
+          python3 - <<'PY'
+          # -*- coding: utf-8 -*-
+          """Докачивает обложки фильмов из Википедии в папку posters/.
+
+          Для каждого фильма из films.json, у которого ещё нет обложки:
+            1. ищет статью в русской Википедии по названию, году и фамилии режиссёра;
+            2. проверяет, что это действительно фильм (год и режиссёр в описании);
+            3. берёт картинку из карточки статьи; если её нет — из английской статьи
+               о том же фильме (через Викиданные);
+            4. уменьшает до 342 px в ширину и сохраняет posters/<id>.jpg.
+
+          Итог пишется в posters/index.json — по нему сайт понимает, у каких фильмов
+          есть обложка. Неправильно найденную обложку можно поправить вручную:
+          posters/overrides.json → {"<id фильма>": "Точное название статьи в ру-Википедии"}
+          или {"<id>": "skip"}, чтобы оставить фильм без обложки.
+          """
+          import io, json, os, re, sys, time, urllib.parse, urllib.request
+
+          UA = 'Syringe9FilmsPosters/1.0 (https://syringe9films.github.io; github-actions)'
+          OUT = 'posters'
+          W = 342
+          PAUSE = 0.25
+
+          def get(url, binary=False, tries=3):
+              for i in range(tries):
+                  try:
+                      req = urllib.request.Request(url, headers={'User-Agent': UA})
+                      with urllib.request.urlopen(req, timeout=30) as r:
+                          data = r.read()
+                      return data if binary else json.loads(data.decode('utf-8'))
+                  except Exception as e:
+                      if i == tries - 1:
+                          raise
+                      time.sleep(1.5 * (i + 1))
+
+          def api(host, **params):
+              params.update(format='json', formatversion='2')
+              time.sleep(PAUSE)
+              return get('https://%s/w/api.php?%s' % (host, urllib.parse.urlencode(params)))
+
+          def norm(s):
+              s = (s or '').lower().replace('ё', 'е')
+              s = re.sub(r'\(.*?\)', ' ', s)
+              return re.sub(r'[^0-9a-zа-я]+', ' ', s).strip()
+
+          def surname(director):
+              d = (director or '').split(',')[0].strip()
+              parts = [p for p in re.split(r'\s+', d) if p]
+              return parts[-1] if parts else ''
+
+          FILM_WORDS = ('фильм', 'мультфильм', 'аниме', 'кинофильм', 'телефильм', 'кинокомедия',
+                        'триллер', 'драма', 'боевик', 'мюзикл', 'film', 'anime')
+
+          def score_page(p, film):
+              """Насколько страница похожа на нужный фильм. Возвращает число."""
+              desc = (p.get('description') or '').lower()
+              intro = (p.get('extract') or '').lower()
+              title = p.get('title') or ''
+              text = desc + ' ' + intro[:900]
+              s = 0
+              if any(w in desc for w in FILM_WORDS): s += 3
+              elif any(w in intro[:300] for w in FILM_WORDS): s += 2
+              y = str(film.get('year') or '')
+              if y and (y in title or y in desc): s += 3
+              elif y and y in intro[:400]: s += 2
+              sn = norm(surname(film.get('director')))
+              if len(sn) >= 3 and sn in norm(text): s += 3
+              nt, np_ = norm(film['title']), norm(title)
+              if nt and np_ == nt: s += 2
+              elif nt and (np_.startswith(nt) or nt in norm(intro[:250])): s += 1
+              if 'значения' in title.lower() or 'список' in title.lower(): s -= 10
+              if 'сериал' in desc and 'фильм' not in desc: s -= 2
+              return s
+
+          PROPS = dict(prop='pageimages|description|extracts|pageprops', piprop='thumbnail|original',
+                       pithumbsize='500', pilicense='any', exintro='1', explaintext='1',
+                       exlimit='max', ppprop='wikibase_item')
+
+          def candidates_ru(film):
+              t, y, sn = film['title'], film.get('year') or '', surname(film.get('director'))
+              queries = ['%s %s %s' % (t, y, sn), '%s %s фильм' % (t, y), '%s фильм' % t]
+              seen, pages = set(), []
+              for q in queries:
+                  r = api('ru.wikipedia.org', action='query', generator='search', gsrsearch=q.strip(),
+                          gsrlimit='6', gsrnamespace='0', **PROPS)
+                  for p in (r.get('query') or {}).get('pages', []):
+                      if p['pageid'] not in seen:
+                          seen.add(p['pageid']); pages.append(p)
+                  best = max((score_page(p, film) for p in pages), default=0)
+                  if best >= 8:
+                      break
+              return pages
+
+          def page_by_title_ru(title):
+              r = api('ru.wikipedia.org', action='query', titles=title, redirects='1', **PROPS)
+              ps = (r.get('query') or {}).get('pages', [])
+              return ps[0] if ps and not ps[0].get('missing') else None
+
+          def image_url(p):
+              th = p.get('thumbnail') or {}
+              og = p.get('original') or {}
+              return th.get('source') or og.get('source')
+
+          def en_image(qid):
+              if not qid:
+                  return None, None
+              r = api('www.wikidata.org', action='wbgetentities', ids=qid, props='sitelinks', sitefilter='enwiki')
+              ent = (r.get('entities') or {}).get(qid) or {}
+              link = ((ent.get('sitelinks') or {}).get('enwiki') or {}).get('title')
+              if not link:
+                  return None, None
+              r = api('en.wikipedia.org', action='query', titles=link, prop='pageimages',
+                      piprop='thumbnail|original', pithumbsize='500', pilicense='any')
+              ps = (r.get('query') or {}).get('pages', [])
+              return (image_url(ps[0]) if ps else None), 'en:' + link
+
+          def save_jpeg(raw, path):
+              from PIL import Image
+              im = Image.open(io.BytesIO(raw))
+              im = im.convert('RGB')
+              if im.width > W:
+                  im = im.resize((W, round(im.height * W / im.width)), Image.LANCZOS)
+              im.save(path, 'JPEG', quality=82, optimize=True, progressive=True)
+              return im.width, im.height
+
+          def main():
+              films = json.load(open('films.json', encoding='utf-8'))
+              os.makedirs(OUT, exist_ok=True)
+              idx_path = os.path.join(OUT, 'index.json')
+              index = json.load(open(idx_path, encoding='utf-8')) if os.path.exists(idx_path) else {}
+              ov_path = os.path.join(OUT, 'overrides.json')
+              overrides = json.load(open(ov_path, encoding='utf-8')) if os.path.exists(ov_path) else {}
+              ids = {f['id'] for f in films}
+
+              # фильм удалили из списка — убираем и его обложку
+              for fid in list(index):
+                  if fid not in ids:
+                      try: os.remove(os.path.join(OUT, fid + '.jpg'))
+                      except OSError: pass
+                      del index[fid]
+
+              got = miss = 0
+              for f in films:
+                  fid = f['id']
+                  ov = overrides.get(fid)
+                  have = fid in index and os.path.exists(os.path.join(OUT, fid + '.jpg'))
+                  # пропускаем готовые, кроме тех, где вручную указали другую статью
+                  if have and not (ov and ov != 'skip' and index[fid].get('src') != 'ru:' + ov):
+                      continue
+                  if ov == 'skip':
+                      continue
+                  try:
+                      if ov:
+                          p = page_by_title_ru(ov)
+                          best, sc = (p, 99) if p else (None, 0)
+                      else:
+                          pages = candidates_ru(f)
+                          ranked = sorted(pages, key=lambda p: score_page(p, f), reverse=True)
+                          best = ranked[0] if ranked else None
+                          sc = score_page(best, f) if best else 0
+                      if not best or sc < 6:
+                          print('НЕ НАЙДЕН  %-40s (лучшее совпадение: %s, %d)' % (
+                              f['title'], best and best.get('title'), sc))
+                          miss += 1
+                          continue
+                      url, src = image_url(best), 'ru:' + best['title']
+                      if not url:
+                          url, src2 = en_image((best.get('pageprops') or {}).get('wikibase_item'))
+                          if url: src = src2
+                      if not url:
+                          print('БЕЗ КАРТИНКИ %-39s → %s' % (f['title'], best['title']))
+                          miss += 1
+                          continue
+                      raw = get(url, binary=True)
+                      w, h = save_jpeg(raw, os.path.join(OUT, fid + '.jpg'))
+                      index[fid] = {'w': w, 'h': h, 'src': src}
+                      got += 1
+                      print('ок  %-44s ← %s' % (f['title'], src))
+                  except Exception as e:
+                      print('ОШИБКА %-42s %s' % (f['title'], e))
+                      miss += 1
+
+              json.dump(index, open(idx_path, 'w', encoding='utf-8'), ensure_ascii=False,
+                        indent=0, sort_keys=True)
+              print('\nновых обложек: %d, не найдено: %d, всего с обложкой: %d из %d' % (
+                  got, miss, len(index), len(films)))
+
+          if __name__ == '__main__':
+              main()
+          PY
+
+      - name: Сохранить, если появились новые
+        run: |
+          git add posters
+          if git diff --cached --quiet -- posters; then
+            echo "новых обложек нет, коммит не нужен"
+            exit 0
+          fi
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Обложки фильмов"
+          git pull --rebase --quiet
+          git push
