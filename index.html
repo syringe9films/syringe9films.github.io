@@ -339,6 +339,9 @@
   .lot:hover .lx,.lot:focus-within .lx{opacity:1}
   .aucempty{padding:24px 4px;font:600 26px/1.2 var(--marker);color:var(--muted)}
   .aucacts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+  .chip.armed{border-color:var(--warn);color:var(--warn)}
+  .wundo{display:inline-block;margin-top:10px;font-size:13px}
+  body.screen .wundo{opacity:.55}
   @keyframes bumpf{from{background:hsl(calc(var(--h) - 4) calc(var(--s) * 1.05) 69% / .35)}to{background:var(--bg3)}}
   .lot.bump{animation:bumpf 1.6s ease-out}
 
@@ -732,7 +735,7 @@
     <button class="btn ghost editor-only" id="open-import" type="button">Импорт из Discord</button>
     <button class="btn ghost editor-only" id="open-theme" type="button">Цвет</button>
     <button class="btn ghost editor-only" id="export" type="button">Скачать копию</button>
-    <span class="build" id="build">сборка 36 · 03.12</span>
+    <span class="build" id="build">сборка 37 · 03.12</span>
     <span class="who" id="who"><button class="linkbtn" id="login-link" type="button">Вход для редакторов</button></span>
   </div>
 </div>
@@ -818,6 +821,7 @@
       <div><label class="clab" for="c-tmin">Продлевать от ставки</label><input id="c-tmin" type="number" min="1"></div>
     </div>
     <label class="check"><input type="checkbox" id="c-tstart"> Запускать таймер сам, как только появится первый лот</label>
+    <label class="check"><input type="checkbox" id="c-keep"> После прокрута убирать победителя из списка — остальные лоты остаются со своими ставками</label>
     <label class="check"><input type="checkbox" id="c-fair"> Показывать отпечаток и зерно на странице — чтобы зрители могли проверить прокрут</label>
 
     <div class="sheet-acts">
@@ -1459,8 +1463,23 @@
   var history=[], segs=[], pool=null, roundNo=0, plan=null, duel=null;
   var cfg={dur:8,rndTime:false,durMin:5,durMax:15,format:'normal',dropout:'simulation',
            splitLevel:0,minBid:1,tDur:600,tAdd:0,tThreshold:1,tAutoStart:false,
-           showPct:true,sortMode:'sum',sound:true,showFair:false,twIn:1,twOut:1,daIn:1,daOut:1};
+           showPct:true,sortMode:'sum',sound:true,showFair:false,dropWinner:true,twIn:1,twOut:1,daIn:1,daOut:1};
   var timer={left:0,running:false,tick:null};
+  /* Победитель уходит из списка не сразу: пару секунд он ещё виден на колесе и в списке.
+     Любое действие с лотами или новый прокрут убирают его немедленно. */
+  var pendingOut=null,pendingT=null;
+  function flushWin(){
+    if(!pendingOut)return false;
+    clearTimeout(pendingT);pendingT=null;
+    var id=pendingOut;pendingOut=null;
+    var before=lots.length;
+    lots=lots.filter(function(l){return l.id!==id});
+    if(lots.length===before)return false;
+    if(lastWin===id)lastWin=null;
+    resetRound();aucSave();renderLots();renderQueue();
+    refreshCommit().then(ensurePlan);
+    return true;
+  }
 
   function rnd(){
     return (window.crypto&&window.crypto.getRandomValues)
@@ -1568,11 +1587,12 @@
       if(raw.timerLeft>0)timer.left=raw.timerLeft;
     }
     if(!Array.isArray(lots))lots=[];
+    if(raw&&raw.pend){var pid=raw.pend;lots=lots.filter(function(l){return l.id!==pid})}
     if(!timer.left)timer.left=cfg.tDur;
   }
   function aucSave(){
     try{ls('kino-lots',JSON.stringify({v:3,cfgV:2,lots:lots,win:lastResult,history:history.slice(0,40),
-        cfg:cfg,timerLeft:timer.left}))}catch(e){}
+        cfg:cfg,timerLeft:timer.left,pend:pendingOut}))}catch(e){}
   }
 
   /* --- лоты --- */
@@ -1594,6 +1614,7 @@
     return isNaN(n)?NaN:Math.round(n*mult);
   }
   function lotAdd(title,raw){
+    flushWin();
     title=String(title||'').trim();
     var amount=parseSum(raw);
     if(!title)return 0;
@@ -1798,6 +1819,7 @@
     var lab=fresh?(cfg.format==='dropout'?'Остался последним':'Победитель'):'Прошлый прокрут';
     $('#winner').innerHTML='<div class="wl">'+lab+'</div><div class="wn">'+esc(res.title)+'</div>'+
       '<div class="wc">шанс был '+res.pct+'% · ставка '+money(res.sum)+'</div>';
+    if(res.back)$('#winner').insertAdjacentHTML('beforeend','<button class="linkbtn wundo" type="button" data-undo>вернуть «'+esc(res.back.title)+'» в список</button>');
   }
   function renderHistory(){
     if(!history.length){$('#aucHistory').innerHTML='';return}
@@ -1903,11 +1925,13 @@
     }).catch(function(){});
   }
   function spin(){
+    if(flushWin()){refreshCommit().then(function(){spin()});return}
     var list=activeLots();
     if(spinning||list.length<2)return;
     var w=weights(list), tot=w.reduce(function(a,b){return a+b},0);
     if(!tot)return;
     spinning=true;lastWin=null;$('#spin').disabled=true;
+    if(lastResult)lastResult.back=null;
 
     var useSeed=CRYPTO_OK&&commit;
     var sd=useSeed?seed:null, snap=useSeed?commit.snap:null, cHash=useSeed?commit.hash:null;
@@ -2037,11 +2061,16 @@
     revealed=proof?{seed:proof.seed,hash:proof.hash,snap:proof.snap}:null;
     resetRound();
     seed=null;commit=null;                // следующий прокрут получит новое зерно
+    if(cfg.dropWinner!==false){
+      lastResult.back={id:win.id,title:win.title,sum:win.sum};
+      pendingOut=win.id;clearTimeout(pendingT);pendingT=setTimeout(flushWin,2600);
+    }
     showResult(lastResult,true);
     aucSave();renderLots();renderFair();
   }
   /* состав изменился: прошлое раскрытие больше не актуально, нужен новый отпечаток */
   function lotsChanged(){
+    flushWin();
     revealed=null;
     aucSave();renderLots();renderQueue();
     refreshCommit().then(ensurePlan);
@@ -2882,10 +2911,32 @@
     var i=SORTS.map(function(x){return x.k}).indexOf(cfg.sortMode||'sum');
     cfg.sortMode=SORTS[(i+1)%SORTS.length].k;aucSave();toolsRender();renderLots();
   });
+  var newArm=null;
   $('#t-new').addEventListener('click',function(){
     if(spinning)return;
+    var b=this;
+    if(lots.length&&!newArm){
+      b.textContent='стереть все '+lots.length+' '+plural(lots.length,'лот','лота','лотов')+'?';b.classList.add('armed');
+      newArm=setTimeout(function(){newArm=null;b.textContent='новый';b.classList.remove('armed')},3500);
+      return;
+    }
+    clearTimeout(newArm);newArm=null;b.textContent='новый';b.classList.remove('armed');
+    clearTimeout(pendingT);pendingT=null;pendingOut=null;
     lots=[];lastWin=null;lastResult=null;resetRound();showResult(null);
     timerReset();ui2.q='';$('#l-search').value='';lotsChanged();
+  });
+  $('#winner').addEventListener('click',function(e){
+    var u=e.target.closest('[data-undo]');
+    if(!u||spinning||!lastResult||!lastResult.back)return;
+    var b=lastResult.back;lastResult.back=null;
+    if(pendingOut===b.id){clearTimeout(pendingT);pendingT=null;pendingOut=null}
+    else{
+      var k=norm(b.title),f=null,i;
+      for(i=0;i<lots.length;i++)if(lots[i].id===b.id||norm(lots[i].title)===k){f=lots[i];break}
+      if(f){if(f.id!==b.id)f.sum+=b.sum}else lots.push({id:b.id,title:b.title,sum:b.sum});
+    }
+    lastWin=b.id;u.parentNode.removeChild(u);
+    resetRound();lotsChanged();
   });
   $('#tstart').addEventListener('click',timerToggle);
   $('#treset').addEventListener('click',timerReset);
@@ -2918,6 +2969,7 @@
     $('#c-tdur').value=Math.round(cfg.tDur/60);$('#c-tadd').value=cfg.tAdd;
     $('#c-tmin').value=cfg.tThreshold;$('#c-tstart').checked=!!cfg.tAutoStart;
     $('#c-fair').checked=!!cfg.showFair;
+    $('#c-keep').checked=cfg.dropWinner!==false;
     cfgToggle();
   }
   function cfgToggle(){
@@ -2948,6 +3000,7 @@
     cfg.tThreshold=Math.round(num('#c-tmin',1,1,1e9));
     cfg.tAutoStart=$('#c-tstart').checked;
     cfg.showFair=$('#c-fair').checked;
+    cfg.dropWinner=$('#c-keep').checked;
     $('#a-sum').placeholder=cfg.minBid>1?'от '+cfg.minBid:'Ставка';
     resetRound();
     if(!timer.running)timer.left=cfg.tDur;
