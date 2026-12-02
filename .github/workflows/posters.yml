@@ -2,7 +2,7 @@ name: Докачать обложки фильмов
 
 on:
   schedule:
-    - cron: '47 */6 * * *'
+    - cron: '*/30 * * * *'
   workflow_dispatch:
 
 permissions:
@@ -25,35 +25,38 @@ jobs:
         run: |
           python3 - <<'PY'
           # -*- coding: utf-8 -*-
-          """Докачивает обложки фильмов из Википедии в папку posters/.
+          """Обложки фильмов из Википедии -> posters/<id>.jpg, список -> posters/index.json.
 
-          Для каждого фильма из films.json, у которого ещё нет обложки:
-            1. ищет статью в русской Википедии по названию, году и фамилии режиссёра;
-            2. проверяет, что это действительно фильм (год и режиссёр в описании);
-            3. берёт картинку из карточки статьи; если её нет — из английской статьи
-               о том же фильме (через Викиданные);
-            4. уменьшает до 342 px в ширину и сохраняет posters/<id>.jpg.
+          Список фильмов берётся прямо из базы (а если она недоступна — из films.json),
+          поэтому новый фильм получает обложку при ближайшем запуске.
 
-          Итог пишется в posters/index.json — по нему сайт понимает, у каких фильмов
-          есть обложка. Неправильно найденную обложку можно поправить вручную:
-          posters/overrides.json → {"<id фильма>": "Точное название статьи в ру-Википедии"}
-          или {"<id>": "skip"}, чтобы оставить фильм без обложки.
+          Сверка строгая: страница должна быть о фильме, год не должен противоречить,
+          и должно совпасть название — или хотя бы режиссёр вместе с годом. Лучше
+          оставить фильм без обложки, чем показать чужую.
+
+          Ручная правка: posters/overrides.json
+            {"<id фильма>": "Точное название статьи в русской Википедии"}
+            {"<id фильма>": "skip"}  — не показывать обложку у этого фильма
           """
-          import io, json, os, re, sys, time, urllib.parse, urllib.request
+          import hashlib, io, json, os, re, time, urllib.parse, urllib.request
 
-          UA = 'Syringe9FilmsPosters/1.0 (https://syringe9films.github.io; github-actions)'
+          UA = 'Syringe9FilmsPosters/2.0 (https://syringe9films.github.io; github-actions)'
           OUT = 'posters'
           W = 342
           PAUSE = 0.25
+          MATCHER = 2
+          DB = 'https://qpgnsnlfhuttghejoery.supabase.co'
+          KEY = 'sb_publishable_B7Y0znt949hmxjuEDgwj0w_mEkYg4r8'
 
-          def get(url, binary=False, tries=3):
+          def get(url, binary=False, tries=3, headers=None):
+              h = {'User-Agent': UA}
+              if headers: h.update(headers)
               for i in range(tries):
                   try:
-                      req = urllib.request.Request(url, headers={'User-Agent': UA})
-                      with urllib.request.urlopen(req, timeout=30) as r:
+                      with urllib.request.urlopen(urllib.request.Request(url, headers=h), timeout=30) as r:
                           data = r.read()
                       return data if binary else json.loads(data.decode('utf-8'))
-                  except Exception as e:
+                  except Exception:
                       if i == tries - 1:
                           raise
                       time.sleep(1.5 * (i + 1))
@@ -63,166 +66,288 @@ jobs:
               time.sleep(PAUSE)
               return get('https://%s/w/api.php?%s' % (host, urllib.parse.urlencode(params)))
 
+          ROMAN = {'1': 'i', '2': 'ii', '3': 'iii', '4': 'iv', '5': 'v', '6': 'vi', '7': 'vii', '8': 'viii', '9': 'ix'}
+
           def norm(s):
               s = (s or '').lower().replace('ё', 'е')
               s = re.sub(r'\(.*?\)', ' ', s)
               return re.sub(r'[^0-9a-zа-я]+', ' ', s).strip()
 
-          def surname(director):
+          def stems(s, roman=False):
+              out = []
+              for w in norm(s).split():
+                  if roman and w in ROMAN: w = ROMAN[w]
+                  out.append(w[:max(4, len(w) - 2)] if len(w) > 4 else w)
+              return out
+
+          def director_hit(director, text):
               d = (director or '').split(',')[0].strip()
-              parts = [p for p in re.split(r'\s+', d) if p]
-              return parts[-1] if parts else ''
+              parts = [p for p in re.split(r'[\s\-]+', d) if p]
+              if not parts: return False
+              t = norm(text)
+              last = norm(parts[-1])
+              if len(last) >= 4 and last in t: return True
+              whole = norm(d)
+              return len(whole) >= 5 and whole in t
 
-          FILM_WORDS = ('фильм', 'мультфильм', 'аниме', 'кинофильм', 'телефильм', 'кинокомедия',
-                        'триллер', 'драма', 'боевик', 'мюзикл', 'film', 'anime')
+          FILM = ('фильм', 'мультфильм', 'аниме', 'кинофильм', 'телефильм', 'кинокомедия', 'мюзикл')
+          PERSON = re.compile(r'(режисс[её]р|актёр|актер|актриса|сценарист|продюсер|писатель|писательница|композитор|'
+                              r'певец|певица|музыкант|оператор|рэпер|политик|спортсмен|футболист)')
+          BOOK = re.compile(r'(роман|повесть|книга|рассказ|комикс|манга|видеоигра|компьютерная игра|сериал)')
 
-          def score_page(p, film):
-              """Насколько страница похожа на нужный фильм. Возвращает число."""
-              desc = (p.get('description') or '').lower()
-              intro = (p.get('extract') or '').lower()
+          def judge(p, film):
+              """(годится ли, баллы) для страницы-кандидата."""
               title = p.get('title') or ''
-              text = desc + ' ' + intro[:900]
-              s = 0
-              if any(w in desc for w in FILM_WORDS): s += 3
-              elif any(w in intro[:300] for w in FILM_WORDS): s += 2
+              desc = (p.get('description') or '').lower()
+              intro = (p.get('extract') or '').lower()[:900]
+              if 'значения' in title.lower() or title.lower().startswith('список'):
+                  return False, -99
+              is_film = any(w in desc for w in FILM) or (not desc and any(w in intro[:300] for w in FILM))
+              if not is_film and (PERSON.search(desc) or re.search(r'\(род\.|родил[а-я]* ', intro[:250])):
+                  return False, -99
+              if not is_film and BOOK.search(desc):
+                  return False, -99
+              s = 3 if is_film else 0
               y = str(film.get('year') or '')
-              if y and (y in title or y in desc): s += 3
-              elif y and y in intro[:400]: s += 2
-              sn = norm(surname(film.get('director')))
-              if len(sn) >= 3 and sn in norm(text): s += 3
-              nt, np_ = norm(film['title']), norm(title)
-              if nt and np_ == nt: s += 2
-              elif nt and (np_.startswith(nt) or nt in norm(intro[:250])): s += 1
-              if 'значения' in title.lower() or 'список' in title.lower(): s -= 10
-              if 'сериал' in desc and 'фильм' not in desc: s -= 2
-              return s
+              years_desc = re.findall(r'(?:19|20)\d\d', desc)
+              year_hit = False
+              if y:
+                  if y in years_desc or y in title:
+                      s += 4; year_hit = True
+                  elif years_desc:
+                      return False, -50          # описание говорит о другом годе — другой фильм
+                  elif y in intro[:400]:
+                      s += 2; year_hit = True
+              ft, pt = stems(film['title'], roman=True), stems(title, roman=True)
+              title_hit = 0
+              if ft and ft == pt: title_hit = 4
+              elif ft and all(w in pt for w in ft): title_hit = 3
+              elif ft and ' '.join(ft) in ' '.join(stems(intro[:300], roman=True)): title_hit = 2
+              s += title_hit
+              dir_hit = director_hit(film.get('director'), desc + ' ' + intro)
+              if dir_hit: s += 3
+              ok = is_film and s >= 8 and (title_hit > 0 or (dir_hit and year_hit))
+              return ok, s
 
           PROPS = dict(prop='pageimages|description|extracts|pageprops', piprop='thumbnail|original',
                        pithumbsize='500', pilicense='any', exintro='1', explaintext='1',
                        exlimit='max', ppprop='wikibase_item')
 
-          def candidates_ru(film):
-              t, y, sn = film['title'], film.get('year') or '', surname(film.get('director'))
-              queries = ['%s %s %s' % (t, y, sn), '%s %s фильм' % (t, y), '%s фильм' % t]
-              seen, pages = set(), []
-              for q in queries:
-                  r = api('ru.wikipedia.org', action='query', generator='search', gsrsearch=q.strip(),
-                          gsrlimit='6', gsrnamespace='0', **PROPS)
-                  for p in (r.get('query') or {}).get('pages', []):
+          def pages_by_titles(titles):
+              r = api('ru.wikipedia.org', action='query', titles='|'.join(titles), redirects='1', **PROPS)
+              return [p for p in (r.get('query') or {}).get('pages', []) if not p.get('missing') and 'pageid' in p]
+
+          def search(q):
+              r = api('ru.wikipedia.org', action='query', generator='search', gsrsearch=q.strip(),
+                      gsrlimit='6', gsrnamespace='0', **PROPS)
+              return (r.get('query') or {}).get('pages', [])
+
+          def best_page(film):
+              t, y = film['title'], film.get('year') or ''
+              d = (film.get('director') or '').split(',')[0].strip()
+              sn = d.split()[-1] if d else ''
+              roman_t = ' '.join(ROMAN.get(w, w) for w in t.split())
+              seen, pool = set(), []
+              def add(ps):
+                  for p in ps:
                       if p['pageid'] not in seen:
-                          seen.add(p['pageid']); pages.append(p)
-                  best = max((score_page(p, film) for p in pages), default=0)
-                  if best >= 8:
+                          seen.add(p['pageid']); pool.append(p)
+              direct = [t, t + ' (фильм)']
+              if y: direct.insert(1, '%s (фильм, %s)' % (t, y))
+              add(pages_by_titles(direct))
+              for q in ['%s %s %s' % (t, y, sn), '%s %s фильм' % (t, y), '%s %s %s' % (roman_t, y, sn), '%s фильм' % t]:
+                  scored = [judge(p, film) for p in pool]
+                  if any(ok and sc >= 11 for ok, sc in scored):
                       break
-              return pages
+                  add(search(q))
+              good = [(judge(p, film)[1], p) for p in pool if judge(p, film)[0]]
+              good.sort(key=lambda x: -x[0])
+              return good[0][1] if good else None
 
-          def page_by_title_ru(title):
-              r = api('ru.wikipedia.org', action='query', titles=title, redirects='1', **PROPS)
-              ps = (r.get('query') or {}).get('pages', [])
-              return ps[0] if ps and not ps[0].get('missing') else None
+          def image_urls(p):
+              th, og = p.get('thumbnail') or {}, p.get('original') or {}
+              return [u for u in (th.get('source'), og.get('source')) if u]
 
-          def image_url(p):
-              th = p.get('thumbnail') or {}
-              og = p.get('original') or {}
-              return th.get('source') or og.get('source')
-
-          def en_image(qid):
-              if not qid:
-                  return None, None
+          def en_urls(qid):
+              if not qid: return [], None
               r = api('www.wikidata.org', action='wbgetentities', ids=qid, props='sitelinks', sitefilter='enwiki')
-              ent = (r.get('entities') or {}).get(qid) or {}
-              link = ((ent.get('sitelinks') or {}).get('enwiki') or {}).get('title')
-              if not link:
-                  return None, None
+              link = (((r.get('entities') or {}).get(qid) or {}).get('sitelinks') or {}).get('enwiki', {}).get('title')
+              if not link: return [], None
               r = api('en.wikipedia.org', action='query', titles=link, prop='pageimages',
                       piprop='thumbnail|original', pithumbsize='500', pilicense='any')
               ps = (r.get('query') or {}).get('pages', [])
-              return (image_url(ps[0]) if ps else None), 'en:' + link
+              return (image_urls(ps[0]) if ps else []), 'en:' + link
 
           def save_jpeg(raw, path):
               from PIL import Image
-              im = Image.open(io.BytesIO(raw))
-              im = im.convert('RGB')
+              im = Image.open(io.BytesIO(raw)).convert('RGB')
+              if im.width < 120 or im.height < im.width:     # не постер: слишком мелко или альбомная картинка
+                  raise ValueError('картинка не похожа на постер (%dx%d)' % (im.width, im.height))
               if im.width > W:
                   im = im.resize((W, round(im.height * W / im.width)), Image.LANCZOS)
-              im.save(path, 'JPEG', quality=82, optimize=True, progressive=True)
-              return im.width, im.height
+              buf = io.BytesIO()
+              im.save(buf, 'JPEG', quality=82, optimize=True, progressive=True)
+              data = buf.getvalue()
+              open(path, 'wb').write(data)
+              return im.width, im.height, hashlib.sha1(data).hexdigest()[:8]
+
+          def load_films():
+              try:
+                  rows = get(DB + '/rest/v1/films?select=id,title,year,director&order=created_at.asc',
+                             headers={'apikey': KEY, 'Authorization': 'Bearer ' + KEY})
+                  if isinstance(rows, list) and rows:
+                      print('список из базы: %d фильмов' % len(rows))
+                      return rows
+              except Exception as e:
+                  print('база недоступна (%s), беру films.json' % e)
+              return json.load(open('films.json', encoding='utf-8'))
+
+          def fetch_one(f, index, override):
+              fid = f['id']
+              if override:
+                  ps = pages_by_titles([override])
+                  p = ps[0] if ps else None
+                  if not p:
+                      print('ПРАВКА НЕ НАЙДЕНА %-32s → «%s»' % (f['title'], override)); return False
+              else:
+                  p = best_page(f)
+              old = index.get(fid)
+              if not p:
+                  if old:
+                      print('УБРАНА (не подтвердилась) %-26s было %s' % (f['title'], old.get('src')))
+                      try: os.remove(os.path.join(OUT, fid + '.jpg'))
+                      except OSError: pass
+                      del index[fid]
+                  else:
+                      print('не найдена  %s (%s)' % (f['title'], f.get('year') or '—'))
+                  return False
+              src = 'ru:' + p['title']
+              if old and old.get('src') == src and os.path.exists(os.path.join(OUT, fid + '.jpg')):
+                  old['m'] = MATCHER
+                  return True
+              urls = image_urls(p)
+              tries = [(u, src) for u in urls]
+              en, en_src = en_urls((p.get('pageprops') or {}).get('wikibase_item'))
+              tries += [(u, en_src) for u in en]
+              for u, s in tries:
+                  try:
+                      w, h, hsh = save_jpeg(get(u, binary=True), os.path.join(OUT, fid + '.jpg'))
+                      index[fid] = {'w': w, 'h': h, 'src': s, 'h8': hsh, 'm': MATCHER}
+                      print('%s %-40s ← %s' % ('ЗАМЕНЕНА' if old else 'ок      ', f['title'], s))
+                      return True
+                  except Exception as e:
+                      last = e
+              print('без картинки %-34s → %s' % (f['title'], p['title']))
+              if old:
+                  try: os.remove(os.path.join(OUT, fid + '.jpg'))
+                  except OSError: pass
+                  del index[fid]
+              return False
 
           def main():
-              films = json.load(open('films.json', encoding='utf-8'))
+              films = load_films()
               os.makedirs(OUT, exist_ok=True)
               idx_path = os.path.join(OUT, 'index.json')
               index = json.load(open(idx_path, encoding='utf-8')) if os.path.exists(idx_path) else {}
               ov_path = os.path.join(OUT, 'overrides.json')
               overrides = json.load(open(ov_path, encoding='utf-8')) if os.path.exists(ov_path) else {}
               ids = {f['id'] for f in films}
-
-              # фильм удалили из списка — убираем и его обложку
               for fid in list(index):
-                  if fid not in ids:
+                  if not fid.startswith('_') and fid not in ids:
                       try: os.remove(os.path.join(OUT, fid + '.jpg'))
                       except OSError: pass
                       del index[fid]
-
-              got = miss = 0
+              work = 0
               for f in films:
-                  fid = f['id']
-                  ov = overrides.get(fid)
-                  have = fid in index and os.path.exists(os.path.join(OUT, fid + '.jpg'))
-                  # пропускаем готовые, кроме тех, где вручную указали другую статью
-                  if have and not (ov and ov != 'skip' and index[fid].get('src') != 'ru:' + ov):
-                      continue
+                  fid, ov, old = f['id'], overrides.get(f['id']), index.get(f['id'])
                   if ov == 'skip':
+                      if old:
+                          try: os.remove(os.path.join(OUT, fid + '.jpg'))
+                          except OSError: pass
+                          del index[fid]
                       continue
+                  settled = old and old.get('m') == MATCHER and os.path.exists(os.path.join(OUT, fid + '.jpg'))
+                  if settled and not (ov and old.get('src') != 'ru:' + ov):
+                      continue
+                  # без обложки пробуем не чаще раза в сутки, чтобы не дёргать Википедию каждые полчаса
+                  tried = (index.get('_tried') or {}).get(fid, 0)
+                  if not old and not ov and time.time() - tried < 86400:
+                      continue
+                  work += 1
                   try:
-                      if ov:
-                          p = page_by_title_ru(ov)
-                          best, sc = (p, 99) if p else (None, 0)
-                      else:
-                          pages = candidates_ru(f)
-                          ranked = sorted(pages, key=lambda p: score_page(p, f), reverse=True)
-                          best = ranked[0] if ranked else None
-                          sc = score_page(best, f) if best else 0
-                      if not best or sc < 6:
-                          print('НЕ НАЙДЕН  %-40s (лучшее совпадение: %s, %d)' % (
-                              f['title'], best and best.get('title'), sc))
-                          miss += 1
-                          continue
-                      url, src = image_url(best), 'ru:' + best['title']
-                      if not url:
-                          url, src2 = en_image((best.get('pageprops') or {}).get('wikibase_item'))
-                          if url: src = src2
-                      if not url:
-                          print('БЕЗ КАРТИНКИ %-39s → %s' % (f['title'], best['title']))
-                          miss += 1
-                          continue
-                      raw = get(url, binary=True)
-                      w, h = save_jpeg(raw, os.path.join(OUT, fid + '.jpg'))
-                      index[fid] = {'w': w, 'h': h, 'src': src}
-                      got += 1
-                      print('ок  %-44s ← %s' % (f['title'], src))
+                      ok = fetch_one(f, index, ov)
                   except Exception as e:
-                      print('ОШИБКА %-42s %s' % (f['title'], e))
-                      miss += 1
-
-              json.dump(index, open(idx_path, 'w', encoding='utf-8'), ensure_ascii=False,
-                        indent=0, sort_keys=True)
-              print('\nновых обложек: %d, не найдено: %d, всего с обложкой: %d из %d' % (
-                  got, miss, len(index), len(films)))
+                      print('ОШИБКА %-40s %s' % (f['title'], e)); ok = False
+                  if not ok and fid not in index:
+                      index.setdefault('_tried', {})[fid] = int(time.time())
+                  elif fid in (index.get('_tried') or {}):
+                      del index['_tried'][fid]
+              if '_tried' in index:
+                  index['_tried'] = {k: v for k, v in index['_tried'].items() if k in ids}
+              json.dump(index, open(idx_path, 'w', encoding='utf-8'), ensure_ascii=False, indent=0, sort_keys=True)
+              have = len([k for k in index if not k.startswith('_')])
+              print('\nпроверено: %d, с обложкой: %d из %d' % (work, have, len(films)))
 
           if __name__ == '__main__':
               main()
           PY
 
-      - name: Сохранить, если появились новые
+      - name: Скачать шрифты сайта (один раз)
+        continue-on-error: true
         run: |
-          git add posters
-          if git diff --cached --quiet -- posters; then
-            echo "новых обложек нет, коммит не нужен"
+          python3 - <<'PY'
+          # -*- coding: utf-8 -*-
+          """Один раз скачивает шрифты сайта в папку fonts/ — дальше они грузятся с того же
+          адреса, что и сама страница, без обращения к Google."""
+          import os, re, urllib.request
+
+          CSS = ('https://fonts.googleapis.com/css2?family=Caveat:wght@600;700'
+                 '&family=Golos+Text:wght@400;500;600;700'
+                 '&family=Sofia+Sans+Extra+Condensed:wght@700;800&display=swap')
+          UA = ('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 '
+                '(KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36')
+          KEEP = {'cyrillic', 'cyrillic-ext', 'latin', 'latin-ext'}
+          OUT = 'fonts'
+
+          def fetch(url):
+              with urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': UA}), timeout=30) as r:
+                  return r.read()
+
+          def main():
+              if os.path.exists(os.path.join(OUT, 'fonts.css')):
+                  print('шрифты уже на месте'); return
+              os.makedirs(OUT, exist_ok=True)
+              css = fetch(CSS).decode('utf-8')
+              blocks = re.findall(r'/\*\s*([\w-]+)\s*\*/\s*(@font-face\s*\{[^}]*\})', css)
+              if not blocks:
+                  raise SystemExit('Google вернул неожиданный ответ:\n' + css[:400])
+              done, out = {}, []
+              for subset, block in blocks:
+                  if subset not in KEEP:
+                      continue
+                  fam = re.search(r"font-family:\s*'([^']+)'", block).group(1)
+                  url = re.search(r'url\((https://[^)]+\.woff2)\)', block).group(1)
+                  if url not in done:
+                      name = '%s-%s-%d.woff2' % (re.sub(r'[^a-z0-9]+', '-', fam.lower()).strip('-'), subset, len(done))
+                      open(os.path.join(OUT, name), 'wb').write(fetch(url))
+                      done[url] = name
+                  out.append(block.replace(url, done[url]))
+              open(os.path.join(OUT, 'fonts.css'), 'w', encoding='utf-8').write('\n'.join(out) + '\n')
+              print('шрифтов скачано: %d файлов, правил: %d' % (len(done), len(out)))
+
+          if __name__ == '__main__':
+              main()
+          PY
+
+      - name: Сохранить, если что-то изменилось
+        run: |
+          git add posters fonts 2>/dev/null || git add posters
+          if git diff --cached --quiet; then
+            echo "изменений нет, коммит не нужен"
             exit 0
           fi
           git config user.name  "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Обложки фильмов"
+          git commit -m "Обложки и шрифты"
           git pull --rebase --quiet
           git push
