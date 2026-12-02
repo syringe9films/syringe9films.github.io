@@ -772,6 +772,16 @@
       <label class="clab" for="v-hash">Отпечаток, который показывали до прокрута</label>
       <input id="v-hash" placeholder="первые 16 символов">
     </div>
+    <div class="crow">
+      <label class="clab" for="v-fmt">Формат прокрута</label>
+      <select id="v-fmt">
+        <option value="normal|">Обычное колесо</option>
+        <option value="dropout|simulation">Выбывание · симуляция</option>
+        <option value="dropout|classic">Выбывание · классическое</option>
+        <option value="battle|simulation">Батл рояль · симуляция</option>
+        <option value="battle|classic">Батл рояль · классическое</option>
+      </select>
+    </div>
     <div class="vout" id="v-out"></div>
     <div class="sheet-acts">
       <button class="btn ghost" type="button" data-close>Закрыть</button>
@@ -1509,10 +1519,17 @@
     return hex(a);
   }
   /* Состав лотов в строгом порядке — он же входит в отпечаток и в проверку */
-  function snapshot(list){
+  /* Победитель выбирается по лотам строго в порядке отпечатка: по ставке, при
+     равенстве — по алфавиту. Проверка читает состав в том же порядке, поэтому
+     одно и то же зерно у обоих указывает на один и тот же лот. */
+  function snapTitle(t){return String(t).replace(/[|;]/g,' ')}
+  function snapOrder(list){
     return list.slice().sort(function(a,b){
-      return b.sum-a.sum||a.title.localeCompare(b.title,'ru');
-    }).map(function(l){return l.title.replace(/[|;]/g,' ')+':'+l.sum}).join(';');
+      return b.sum-a.sum||snapTitle(a.title).localeCompare(snapTitle(b.title),'ru');
+    });
+  }
+  function snapshot(list){
+    return snapOrder(list).map(function(l){return snapTitle(l.title)+':'+l.sum}).join(';');
   }
   /* Поток чисел 0..1, однозначно выводимый из зерна */
   function stream(sd,snap){
@@ -1542,6 +1559,7 @@
       el.innerHTML='<div class="fl">Проверка прокрута</div>'+
         '<div class="frow"><span>отпечаток</span><code>'+esc(revealed.hash.slice(0,16))+'</code></div>'+
         '<div class="frow"><span>зерно</span><code>'+esc(revealed.seed)+'</code></div>'+
+        '<div class="frow"><span>формат</span>'+esc(fmtName(revealed))+'</div>'+
         '<button class="linkbtn" id="fair-how">как проверить</button>';
     }else if(commit){
       el.innerHTML='<div class="fl">Отпечаток до прокрута</div>'+
@@ -1854,9 +1872,7 @@
      Числа берутся из потока, выведенного из зерна, поэтому серию можно
      воспроизвести и проверить. */
   function makePlan(list,next){
-    var base=list.slice().sort(function(a,b){
-      return b.sum-a.sum||a.title.localeCompare(b.title,'ru');
-    });
+    var base=snapOrder(list);
     var order=[], draws=0;
     if(cfg.dropout==='classic'){
       var rest0=base.slice();
@@ -1920,12 +1936,14 @@
     if(cfg.format!=='battle'||plan||lots.length<3||spinning)return Promise.resolve();
     var useSeed=CRYPTO_OK&&commit;
     var next=useSeed?stream(seed,commit.snap):function(){return Promise.resolve(rnd())};
-    return makePlan(lots,next).then(function(pl){
+    return makePlan(snapOrder(lots),next).then(function(pl){
       pl.used=lots.length+2;plan=pl;makeDuel();renderLots();
     }).catch(function(){});
   }
   function spin(){
     if(flushWin()){refreshCommit().then(function(){spin()});return}
+    /* отпечаток обязан описывать ровно тот состав, что крутится сейчас */
+    if(CRYPTO_OK&&commit&&!spinning&&commit.snap!==snapshot(lots)){refreshCommit().then(function(){spin()});return}
     var list=activeLots();
     if(spinning||list.length<2)return;
     var w=weights(list), tot=w.reduce(function(a,b){return a+b},0);
@@ -1942,11 +1960,11 @@
 
     var ready;
     if(cfg.format!=='normal'){
-      ready=plan?Promise.resolve(plan):makePlan(lots,next).then(function(pl){
+      ready=plan?Promise.resolve(plan):makePlan(snapOrder(lots),next).then(function(pl){
         pl.used=(pl.draws||lots.length)+2;plan=pl;return pl;
       });
     }else{
-      ready=next().then(function(r){return {single:list[pickBy(list,w,r)]}});
+      ready=next().then(function(r){var ol=snapOrder(list);return {single:ol[pickBy(ol,weights(ol),r)]}});
     }
 
     ready.then(function(res){
@@ -2056,9 +2074,9 @@
     history.unshift({title:win.title,sum:win.sum,pct:lastResult.pct,at:Date.now(),
                      seed:proof?proof.seed:null,hash:proof?proof.hash:null,
                      snap:proof?proof.snap:null,format:cfg.format,
-                     dropout:cfg.format==='dropout'?cfg.dropout:null});
+                     dropout:cfg.format!=='normal'?cfg.dropout:null});
     history=history.slice(0,40);
-    revealed=proof?{seed:proof.seed,hash:proof.hash,snap:proof.snap}:null;
+    revealed=proof?{seed:proof.seed,hash:proof.hash,snap:proof.snap,format:cfg.format,dropout:cfg.dropout}:null;
     resetRound();
     seed=null;commit=null;                // следующий прокрут получит новое зерно
     if(cfg.dropWinner!==false){
@@ -2217,6 +2235,12 @@
     var plus=e.target.closest('[data-plus]');
     if(plus){if(!spinning)addToLot(plus.dataset.plus);return}
     var b=e.target.closest('[data-lot]');if(!b||spinning)return;
+    if(!b.classList.contains('armed')){
+      document.querySelectorAll('#lots .lx.armed').forEach(function(x){x.classList.remove('armed');x.textContent='\u00d7'});
+      b.classList.add('armed');b.textContent='?';b.title='Нажмите ещё раз — лот уберётся вместе со ставкой';
+      setTimeout(function(){if(document.body.contains(b)){b.classList.remove('armed');b.textContent='\u00d7';b.title='Убрать лот'}},3000);
+      return;
+    }
     lots=lots.filter(function(l){return l.id!==b.dataset.lot});
     resetRound();lotsChanged();
   });
@@ -2270,6 +2294,18 @@
       var v=JSON.parse(ls('kino-tw')||'null');
       if(v&&v.token){tw.token=v.token;tw.user=v.user||null}
     }catch(e){}
+    try{var s=JSON.parse(ls('kino-tw-seen')||'[]');if(Array.isArray(s))twSeenIds=s}catch(e){}
+  }
+  /* Twitch доставляет события «хотя бы раз»: при переподключении та же награда
+     может прийти повторно. Помним последние 200 и повтор пропускаем. */
+  var twSeenIds=[];
+  function twSeen(id){
+    if(!id)return false;
+    id=String(id);
+    if(twSeenIds.indexOf(id)>=0)return true;
+    twSeenIds.unshift(id);twSeenIds=twSeenIds.slice(0,200);
+    try{ls('kino-tw-seen',JSON.stringify(twSeenIds))}catch(e){}
+    return false;
   }
   function qSave(){try{ls('kino-queue',JSON.stringify(queue.slice(0,40)))}catch(e){}}
   function qLoad(){
@@ -2284,19 +2320,33 @@
       return r.json();
     });
   }
+  /* Перед уходом на вход запоминаем случайную метку. Вернувшийся токен принимаем,
+     только если метка совпала: иначе чужая ссылка с готовым токеном в адресе
+     подключила бы к аукциону чужой канал. */
+  var oauthRefused=false;
+  function oauthMark(who){
+    var st='';
+    try{var a=new Uint8Array(16);window.crypto.getRandomValues(a);for(var i=0;i<a.length;i++)st+=('0'+a[i].toString(16)).slice(-2)}
+    catch(e){st=String(Math.random()).slice(2)+Date.now().toString(36)}
+    try{ls('kino-oauth',JSON.stringify({who:who,state:st,at:Date.now()}))}catch(e){}
+    return st;
+  }
   function twLogin(){
-    try{ls('kino-oauth','tw')}catch(e){}
+    var st=oauthMark('tw');
     var url='https://id.twitch.tv/oauth2/authorize'+
       '?client_id='+encodeURIComponent(TW_CLIENT)+
       '&redirect_uri='+encodeURIComponent(siteRedirect())+
       '&response_type=token'+
       '&scope='+encodeURIComponent('channel:read:redemptions')+
-      '&force_verify=true';
+      '&force_verify=true'+
+      '&state='+encodeURIComponent(st);
     location.href=url;
   }
   function twLogout(silent){
-    try{if(tw.ws)tw.ws.close()}catch(e){}
+    var w=tw.ws,pv=tw.prev;clearTimeout(tw.rt);
     tw={token:null,user:null,ws:null,session:null,sub:null,alive:false,retry:0};
+    try{if(w)w.close()}catch(e){}
+    try{if(pv)pv.close()}catch(e){}
     try{ls('kino-tw',null)}catch(e){}
     renderConn(silent?'':'Twitch отключён');
   }
@@ -2309,57 +2359,109 @@
     location.hash.replace(/^#/,'').split('&').forEach(function(kv){
       var i=kv.indexOf('='); if(i>0)p[kv.slice(0,i)]=decodeURIComponent(kv.slice(i+1));
     });
-    var who=null;
-    try{who=ls('kino-oauth')}catch(e){}
+    var mark=null;
+    try{mark=JSON.parse(ls('kino-oauth')||'null')}catch(e){}
     try{ls('kino-oauth',null)}catch(e){}
     try{window.history.replaceState(null,'',location.pathname+location.search)}catch(e){location.hash=''}
     if(!p.access_token)return null;
-    /* если метка потерялась — узнаём по набору прав: у DA они начинаются с oauth- */
-    if(who!=='tw'&&who!=='da')who=(p.scope&&p.scope.indexOf('oauth-')>=0)?'da':'tw';
-    if(who==='da'){da.token=p.access_token;daSave();return 'da'}
+    var ok=!!(mark&&typeof mark==='object'&&(mark.who==='tw'||mark.who==='da')&&
+              mark.state&&(Date.now()-(+mark.at||0))<20*60*1000);
+    /* Twitch всегда возвращает метку; DA может её не вернуть, но если вернул — она обязана совпасть */
+    if(ok&&p.state!==undefined)ok=(p.state===mark.state);
+    if(ok&&mark.who==='tw'&&p.state===undefined)ok=false;
+    if(!ok){oauthRefused=true;return null}
+    if(mark.who==='da'){da.token=p.access_token;daSave();return 'da'}
     tw.token=p.access_token;twSave();return 'tw';
   }
+  /* Twitch требует проверять токен при запуске и раз в час: так истёкший
+     или отозванный вход виден сразу, а не когда перестанут приходить ставки. */
+  function twValidate(){
+    if(!tw.token)return Promise.resolve(false);
+    return fetch('https://id.twitch.tv/oauth2/validate',{headers:{'Authorization':'OAuth '+tw.token}})
+      .then(function(r){
+        if(r.status===401){
+          twLogout(true);renderConn('Вход в Twitch истёк — нажмите «Подключить Twitch» ещё раз');
+          return false;
+        }
+        return true;
+      }).catch(function(){return true});
+  }
+  setInterval(function(){if(tw.token)twValidate()},3600*1000);
   function twStart(){
     if(!tw.token)return Promise.resolve();
-    return twApi('/users').then(function(j){
+    return twValidate().then(function(ok){
+      if(!ok)throw {quiet:true};
+      return twApi('/users');
+    }).then(function(j){
       if(!j||!j.data||!j.data[0])throw new Error('Twitch не вернул пользователя');
       tw.user={id:j.data[0].id,name:j.data[0].display_name||j.data[0].login};
       twSave();renderConn();
       twSocket();
-    }).catch(function(e){renderConn(e.message||'Не удалось подключиться')});
+    }).catch(function(e){if(e&&e.quiet)return;renderConn((e&&e.message)||'Не удалось подключиться')});
   }
-  function twSocket(){
+  /* Соединение с EventSub. Каждое соединение знает, текущее ли оно:
+     закрытие старого никогда не запускает новое переподключение.
+     По просьбе Twitch о переезде (session_reconnect) открываем новый адрес,
+     а старое соединение держим, пока новое не поздоровается — подписки
+     переезжают сами, награды за это время не теряются. */
+  function twSocket(url){
     if(!tw.token||!tw.user)return;
     if(!window.WebSocket){renderConn('Этот браузер слишком старый для живой связи с Twitch — откройте сайт в Chrome или Firefox');return}
-    try{if(tw.ws)tw.ws.close()}catch(e){}
-    var ws=new WebSocket('wss://eventsub.wss.twitch.tv/ws');
-    tw.ws=ws;
+    var moved=!!url, cur=tw.ws;
+    clearTimeout(tw.rt);
+    if(!moved){
+      tw.ws=null;
+      try{if(cur)cur.close()}catch(e){}
+      try{if(tw.prev)tw.prev.close()}catch(e){}
+      tw.prev=null;tw.session=null;
+    }else tw.prev=cur;
+    var ws=new WebSocket(url||'wss://eventsub.wss.twitch.tv/ws');
+    tw.ws=ws;tw.last=Date.now();
     ws.onmessage=function(ev){
       var m=null;try{m=JSON.parse(ev.data)}catch(e){return}
-      var type=m&&m.metadata&&m.metadata.message_type;
-      if(type==='session_welcome'){
-        tw.session=m.payload.session.id;tw.retry=0;
-        twSubscribe();
-      }else if(type==='notification'){
-        var sub=m.metadata.subscription_type;
-        if(sub==='channel.channel_points_custom_reward_redemption.add')
+      var md=m&&m.metadata, type=md&&md.message_type;
+      if(ws===tw.ws)tw.last=Date.now();
+      if(type==='notification'){
+        if(md.subscription_type==='channel.channel_points_custom_reward_redemption.add'&&m.payload)
           onRedemption(m.payload.event);
+        return;
+      }
+      if(ws!==tw.ws)return;
+      if(type==='session_welcome'){
+        var s=(m.payload&&m.payload.session)||{};
+        tw.session=s.id;tw.retry=0;tw.keep=(+s.keepalive_timeout_seconds)||10;
+        if(moved){
+          var old=tw.prev;tw.prev=null;
+          try{if(old)old.close()}catch(e){}
+          tw.alive=true;renderConn();
+        }else twSubscribe();
       }else if(type==='session_reconnect'){
-        var u=m.payload.session.reconnect_url;
-        try{ws.close()}catch(e){}
-        tw.ws=new WebSocket(u);tw.ws.onmessage=ws.onmessage;tw.ws.onclose=ws.onclose;
+        var u=m.payload&&m.payload.session&&m.payload.session.reconnect_url;
+        if(u)twSocket(u);
       }else if(type==='revocation'){
         tw.alive=false;renderConn('Twitch отозвал доступ — подключите заново');
       }
     };
     ws.onclose=function(){
-      tw.alive=false;renderConn();
+      if(ws!==tw.ws)return;
+      tw.ws=null;tw.alive=false;renderConn();
       if(!tw.token)return;
       tw.retry=Math.min(6,tw.retry+1);
-      setTimeout(twSocket,Math.min(30000,1000*Math.pow(2,tw.retry)));
+      clearTimeout(tw.rt);
+      tw.rt=setTimeout(function(){if(!tw.ws&&tw.token)twSocket()},Math.min(30000,1000*Math.pow(2,tw.retry)));
     };
-    ws.onerror=function(){tw.alive=false;renderConn()};
+    ws.onerror=function(){if(ws===tw.ws){tw.alive=false;renderConn()}};
   }
+  /* Twitch шлёт что-нибудь не реже, чем раз в keepalive-секунд. Если тишина
+     дольше — связь умерла молча (сменилась сеть, уснул ноутбук), переподключаемся. */
+  setInterval(function(){
+    var w=tw.ws;
+    if(!w||!tw.token||!tw.session||w.readyState!==1)return;
+    if(Date.now()-(tw.last||0)>((tw.keep||10)+8)*1000){
+      tw.alive=false;renderConn('Связь с Twitch пропала — переподключаюсь…');
+      twSocket();
+    }
+  },4000);
   function twSubscribe(){
     fetch('https://api.twitch.tv/helix/eventsub/subscriptions',{
       method:'POST',
@@ -2372,7 +2474,7 @@
       })
     }).then(function(r){return r.json().then(function(j){return {ok:r.ok,status:r.status,j:j}})})
       .then(function(res){
-        if(res.ok){tw.alive=true;renderConn()}
+        if(res.ok||res.status===409){tw.alive=true;renderConn()}
         else if(res.status===403)renderConn('Twitch: у этого аккаунта нет баллов канала — нужен аккаунт стримера с партнёрством или аффилиатом');
         else renderConn('Twitch: '+((res.j&&res.j.message)||('ошибка '+res.status)));
       }).catch(function(e){renderConn('Twitch: '+(e.message||'не удалось подписаться'))});
@@ -2415,8 +2517,9 @@
   }
   /* награда за баллы потрачена */
   function onRedemption(e){
+    if(!e||twSeen(e.id))return;
     var text=(e.user_input||'').trim();
-    var cost=Math.round((+e.reward.cost||0)*rateOf('tw'));
+    var cost=Math.round((+(e.reward&&e.reward.cost)||0)*rateOf('tw'));
     var who=e.user_name||e.user_login||'\u0437\u0440\u0438\u0442\u0435\u043b\u044c';
     if(!cost)return;
     addBid(who,text,cost,(e.reward&&e.reward.title)||'');
@@ -2620,16 +2723,18 @@
   }
   function daLogin(){
     if(!DA_CLIENT){renderConn('В сайт не вписан Client ID приложения DonationAlerts');return}
-    try{ls('kino-oauth','da')}catch(e){}
+    var st=oauthMark('da');
     location.href='https://www.donationalerts.com/oauth/authorize'+
       '?client_id='+encodeURIComponent(DA_CLIENT)+
       '&redirect_uri='+encodeURIComponent(siteRedirect())+
       '&response_type=token'+
-      '&scope='+encodeURIComponent('oauth-user-show oauth-donation-subscribe');
+      '&scope='+encodeURIComponent('oauth-user-show oauth-donation-subscribe')+
+      '&state='+encodeURIComponent(st);
   }
   function daLogout(silent){
-    try{if(da.ws)da.ws.close()}catch(e){}
+    var w=da.ws;
     da={token:null,user:null,sock:null,ws:null,alive:false,retry:0,msgId:0,channel:null};
+    try{if(w)w.close()}catch(e){}
     try{ls('kino-da',null)}catch(e){}
     renderConn(silent?'':'DonationAlerts отключён');
   }
@@ -2708,6 +2813,7 @@
     };
     ws.onclose=function(){
       if(closed)return; closed=true;
+      if(da.ws!==ws)return;
       da.alive=false;renderConn();
       if(!da.token)return;
       da.retry=Math.min(6,da.retry+1);
@@ -3008,6 +3114,14 @@
   });
 
   /* --- окно проверки --- */
+  function fmtKey(r){
+    var f=(r&&r.format)||'normal';
+    return f==='normal'?'normal|':f+'|'+((r&&r.dropout)||'simulation');
+  }
+  function fmtName(r){
+    var o=document.querySelector('#v-fmt option[value="'+fmtKey(r)+'"]');
+    return o?o.textContent:'обычное колесо';
+  }
   function openVerify(){
     open('m-verify');
     if(!$('#v-seed').value)fillVerify();
@@ -3015,6 +3129,8 @@
   function fillVerify(){
     var src=revealed||history.find(function(r){return r.seed});
     if(!src)return;
+    var h=history.find(function(r){return r.seed===src.seed})||src;
+    $('#v-fmt').value=fmtKey(h);
     $('#v-seed').value=src.seed||'';
     $('#v-snap').value=src.snap||'';
     $('#v-hash').value=(src.hash||'').slice(0,16);
@@ -3028,7 +3144,7 @@
     if(parts.some(function(p){return !p.title||isNaN(p.sum)}))return Promise.reject(new Error('Состав записан неверно'));
     var next=stream(sd,snap);
     return sha256(sd+'|'+snap).then(function(h){
-      if(fmt!=='dropout'){
+      if(fmt!=='dropout'&&fmt!=='battle'){
         return next().then(function(r){
           var w=parts.map(function(l){return l.sum});
           return {hash:h,winner:parts[pickBy(parts,w,r)]};
@@ -3048,6 +3164,7 @@
     var r=history[+row.dataset.h];if(!r||!r.seed)return;
     $('#v-seed').value=r.seed;$('#v-snap').value=r.snap||'';
     $('#v-hash').value=(r.hash||'').slice(0,16);
+    $('#v-fmt').value=fmtKey(r);
     $('#v-out').textContent='';$('#v-out').className='vout';
     open('m-verify');
   });
@@ -3057,8 +3174,8 @@
     if(!CRYPTO_OK){out.className='vout bad';out.textContent='Браузер не умеет считать SHA-256 на этой странице.';return}
     var sd=$('#v-seed').value.trim(), snap=$('#v-snap').value.trim(), want=$('#v-hash').value.trim().toLowerCase();
     if(!sd||!snap){out.className='vout bad';out.textContent='Нужны зерно и состав лотов.';return}
-    var src=(revealed&&revealed.seed===sd)?{format:cfg.format,dropout:cfg.dropout}
-           :(history.find(function(r){return r.seed===sd})||{format:'normal',dropout:'simulation'});
+    var fv=String($('#v-fmt').value||'normal|').split('|');
+    var src={format:fv[0]||'normal',dropout:fv[1]||'simulation'};
     out.className='vout';out.textContent='Считаю…';
     verify(sd,snap,src.format,src.dropout).then(function(res){
       var hashOk=!want||res.hash.slice(0,want.length)===want;
@@ -3232,7 +3349,7 @@
   try{
     aucLoad();migrateRates();qLoad();twLoad();daLoad();ratesLoad();
     var justLoggedIn=catchOAuth();
-    renderConn();renderQueue();
+    renderConn(oauthRefused?'Вход не принят: подключайте Twitch и DonationAlerts кнопками на этой странице.':'');renderQueue();
     if(tw.token)twStart();
     if(da.token){daStart();ratesRefresh()}
     if(justLoggedIn&&!document.body.classList.contains('auc-view')){
