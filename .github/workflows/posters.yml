@@ -44,7 +44,7 @@ jobs:
           OUT = 'posters'
           W = 342
           PAUSE = 0.25
-          MATCHER = 2
+          MATCHER = 3
           DB = 'https://qpgnsnlfhuttghejoery.supabase.co'
           KEY = 'sb_publishable_B7Y0znt949hmxjuEDgwj0w_mEkYg4r8'
 
@@ -90,7 +90,9 @@ jobs:
               whole = norm(d)
               return len(whole) >= 5 and whole in t
 
-          FILM = ('фильм', 'мультфильм', 'аниме', 'кинофильм', 'телефильм', 'кинокомедия', 'мюзикл')
+          FILM = re.compile(r'\b(фильм\w*|мультфильм\w*|кинофильм\w*|телефильм\w*|аниме|мюзикл\w*|вестерн\w*|'
+                            r'триллер\w*|драм[аыуе]|мелодрам\w*|боевик\w*|комеди[яиюей]|кинокомеди\w*|трагикомеди\w*|'
+                            r'фильм ужасов|хоррор\w*|байопик\w*|мультипликационн\w*|анимационн\w*)\b')
           PERSON = re.compile(r'(режисс[её]р|актёр|актер|актриса|сценарист|продюсер|писатель|писательница|композитор|'
                               r'певец|певица|музыкант|оператор|рэпер|политик|спортсмен|футболист)')
           BOOK = re.compile(r'(роман|повесть|книга|рассказ|комикс|манга|видеоигра|компьютерная игра|сериал)')
@@ -102,11 +104,14 @@ jobs:
               intro = (p.get('extract') or '').lower()[:900]
               if 'значения' in title.lower() or title.lower().startswith('список'):
                   return False, -99
-              is_film = any(w in desc for w in FILM) or (not desc and any(w in intro[:300] for w in FILM))
-              if not is_film and (PERSON.search(desc) or re.search(r'\(род\.|родил[а-я]* ', intro[:250])):
+              film_desc = bool(FILM.search(desc))
+              # человек или книга определяются по короткому описанию: во вступлении о режиссёре
+              # слово «фильм» встречается постоянно
+              if not film_desc and (PERSON.search(desc) or re.search(r'\(род\.|родил[а-я]* ', intro[:250])):
                   return False, -99
-              if not is_film and BOOK.search(desc):
+              if not film_desc and BOOK.search(desc):
                   return False, -99
+              is_film = film_desc or bool(FILM.search(intro[:300]))
               s = 3 if is_film else 0
               y = str(film.get('year') or '')
               years_desc = re.findall(r'(?:19|20)\d\d', desc)
@@ -229,6 +234,7 @@ jobs:
               tries = [(u, src) for u in urls]
               en, en_src = en_urls((p.get('pageprops') or {}).get('wikibase_item'))
               tries += [(u, en_src) for u in en]
+              last = None
               for u, s in tries:
                   try:
                       w, h, hsh = save_jpeg(get(u, binary=True), os.path.join(OUT, fid + '.jpg'))
@@ -237,12 +243,9 @@ jobs:
                       return True
                   except Exception as e:
                       last = e
-              print('без картинки %-34s → %s' % (f['title'], p['title']))
-              if old:
-                  try: os.remove(os.path.join(OUT, fid + '.jpg'))
-                  except OSError: pass
-                  del index[fid]
-              return False
+              print('без картинки %-34s → %s (%s)' % (f['title'], p['title'], last if tries else 'у статьи нет картинки'))
+              if old: return True
+              return 'retry' if tries else False     # сбой загрузки — пробуем снова через полчаса
 
           def main():
               films = load_films()
@@ -252,6 +255,9 @@ jobs:
               ov_path = os.path.join(OUT, 'overrides.json')
               overrides = json.load(open(ov_path, encoding='utf-8')) if os.path.exists(ov_path) else {}
               ids = {f['id'] for f in films}
+              if index.get('_m') != MATCHER:
+                  index['_tried'] = {}
+                  index['_m'] = MATCHER
               for fid in list(index):
                   if not fid.startswith('_') and fid not in ids:
                       try: os.remove(os.path.join(OUT, fid + '.jpg'))
@@ -266,7 +272,7 @@ jobs:
                           except OSError: pass
                           del index[fid]
                       continue
-                  settled = old and old.get('m') == MATCHER and os.path.exists(os.path.join(OUT, fid + '.jpg'))
+                  settled = old and (old.get('m') or 0) >= 2 and os.path.exists(os.path.join(OUT, fid + '.jpg'))
                   if settled and not (ov and old.get('src') != 'ru:' + ov):
                       continue
                   # без обложки пробуем не чаще раза в сутки, чтобы не дёргать Википедию каждые полчаса
@@ -278,7 +284,7 @@ jobs:
                       ok = fetch_one(f, index, ov)
                   except Exception as e:
                       print('ОШИБКА %-40s %s' % (f['title'], e)); ok = False
-                  if not ok and fid not in index:
+                  if ok is False and fid not in index:
                       index.setdefault('_tried', {})[fid] = int(time.time())
                   elif fid in (index.get('_tried') or {}):
                       del index['_tried'][fid]
