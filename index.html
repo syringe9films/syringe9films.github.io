@@ -2,617 +2,797 @@
 <html lang="ru">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Оценки фильмов</title>
+<title>Syringe9 — фильмы</title>
+<meta name="theme-color" content="#0c120e">
+<link rel="stylesheet" href="fonts/fonts.css">
 <meta name="description" content="Все фильмы, которые смотрели на стриме, с оценками.">
 <style>
+  /* ===== Мир «болванок»: башня дисков, коробка, маркер, ценник =====
+     Зелёные тона идут от оттенка --h, его меняет окно «Цвет».
+     Ценник, малярный скотч и серебро диска — материалы, они не перекрашиваются. */
   body{
-    --h:var(--h-films,38);   /* оттенок раздела фильмов */
-    --s:var(--s-films,40%);  /* насыщенность */
-    --bg:hsl(var(--h) calc(var(--s) * .5) 6%);
-    --bg2:hsl(var(--h) calc(var(--s) * .45) 9%);
-    --bg3:hsl(var(--h) calc(var(--s) * .5) 11%);
-    --bg4:hsl(var(--h) calc(var(--s) * .6) 13%);
-    --edge:hsl(var(--h) calc(var(--s) * .575) 16%);
-    --edge2:hsl(var(--h) calc(var(--s) * .825) 27%);
-    --edge3:hsl(var(--h) calc(var(--s) * .85) 41%);
-    --ink:hsl(var(--h) calc(var(--s) * .875) 78%);
-    --muted:hsl(var(--h) calc(var(--s) * .375) 53%);
-    --dim:hsl(var(--h) calc(var(--s) * .35) 38%);
-    --gold:hsl(var(--h) calc(var(--s) * 1.675) 67%);
-    --gold2:hsl(var(--h) calc(var(--s) * 1.9) 80%);
-    --warn:hsl(calc(var(--h) - 8) calc(var(--s) * 1.25) 53%);
-    --glow:hsl(var(--h) var(--s) 67%);
-    --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
-    --serif:Georgia,"Iowan Old Style","Times New Roman",serif;
-    --cut:polygon(9px 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%,0 9px);
+    --h:var(--h-films,100);
+    --s:var(--s-films,40%);
+    --bg:hsl(calc(var(--h) + 40) calc(var(--s) * .55) 6%);
+    --bg2:hsl(calc(var(--h) + 38) calc(var(--s) * .5) 9%);
+    --bg3:hsl(calc(var(--h) + 38) calc(var(--s) * .45) 12%);
+    --rail:hsl(calc(var(--h) + 38) calc(var(--s) * .5) 8.5%);
+    --rail2:hsl(calc(var(--h) + 40) calc(var(--s) * .45) 17%);
+    --line:hsl(calc(var(--h) + 40) calc(var(--s) * .45) 15%);
+    --line2:hsl(calc(var(--h) + 38) calc(var(--s) * .4) 23%);
+    --ink:hsl(calc(var(--h) - 20) calc(var(--s) * .6) 90%);
+    --muted:hsl(calc(var(--h) - 10) calc(var(--s) * .25) 66%);
+    --dim:hsl(calc(var(--h) - 10) calc(var(--s) * .2) 56%);
+    --sage:hsl(calc(var(--h) - 4) calc(var(--s) * 1.05) 69%);
+    --sage2:hsl(calc(var(--h) - 4) calc(var(--s) * 1.1) 78%);
+    --onsage:hsl(calc(var(--h) + 30) 30% 8%);
+    --t0:var(--sage);
+    --t1:hsl(calc(var(--h) + 25) calc(var(--s) * .58) 40%);
+    --t2:hsl(calc(var(--h) + 33) calc(var(--s) * .6) 24%);
+    --t3:hsl(calc(var(--h) - 16) calc(var(--s) * .38) 22%);
+    --t4:hsl(calc(var(--h) + 5) calc(var(--s) * .18) 11%);
+    --sticker:#efd477; --onsticker:#16140b;
+    --tape:#e9dfc4; --ontape:#1b1a14;
+    --warn:#e58a6b;
+    --marker:'Caveat','Segoe Print','Bradley Hand',cursive;
+    --cond:'Sofia Sans Extra Condensed','Arial Narrow','Roboto Condensed','Helvetica Neue',sans-serif;
+    --sans:'Golos Text',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;
   }
   *{box-sizing:border-box}
   html,body{margin:0;padding:0}
-  body{
-    background:var(--bg);
-    background-image:radial-gradient(120% 70% at 50% 0%,hsl(var(--h) calc(var(--s) * .6) 10%) 0%,var(--bg) 62%);
-    background-attachment:fixed;
-    color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.5;
-    -webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%;overflow-x:hidden;
-  }
-  body::before{
-    content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
-    background:repeating-linear-gradient(135deg,hsl(var(--h) var(--s) 67% / .03) 0 1px,transparent 1px 7px);
-  }
-  .wrap{position:relative;z-index:1;max-width:940px;margin:0 auto;padding:34px 20px 80px}
+  body{background:var(--bg);color:var(--ink);font:15px/1.5 var(--sans);
+    -webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%;overflow-x:hidden}
+  ::selection{background:var(--sage);color:var(--onsage)}
+  html{scrollbar-color:var(--rail2) transparent;scrollbar-width:thin}
+  ::-webkit-scrollbar{width:11px;height:11px}
+  ::-webkit-scrollbar-track{background:transparent}
+  ::-webkit-scrollbar-thumb{background:var(--rail2);background-clip:content-box;border:3px solid transparent;border-radius:6px}
+  input,textarea,select{caret-color:var(--sage)}
+  :focus-visible{outline:2px solid var(--sticker);outline-offset:2px}
+  [hidden]{display:none!important}
+  .wrap{max-width:1480px;margin:0 auto;padding:0 28px 36px}
   .editor-only{display:none}
   body.editor .editor-only{display:block}
-  body.editor .acts{display:flex}
-  .acts{display:none}
 
-  .head{display:flex;flex-wrap:wrap;align-items:flex-end;gap:18px;justify-content:space-between;
-    padding-bottom:16px;border-bottom:1px solid var(--edge2);position:relative}
-  .head::after{content:"";position:absolute;left:0;right:0;bottom:-4px;height:1px;background:var(--edge)}
-  h1{font-family:var(--serif);font-size:27px;font-weight:400;text-transform:uppercase;
-    letter-spacing:.13em;color:var(--gold);margin:0;text-shadow:0 0 22px hsl(var(--h) var(--s) 67% / .22)}
-  .stats{display:flex;gap:26px;font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:.16em}
-  .stat b{display:block;color:var(--ink);font-size:23px;font-weight:600;line-height:1.15;
-    letter-spacing:0;font-variant-numeric:tabular-nums;margin-bottom:1px}
-  .stat.top b{color:var(--gold2);text-shadow:0 0 16px hsl(var(--h) var(--s) 80% / .3)}
-
-  .hist{margin:26px 0 24px;display:flex;gap:5px;align-items:flex-end;height:66px}
-  .hb{flex:1;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;background:none;border:0;padding:0;cursor:pointer;font:inherit}
-  .hb .bar{width:100%;min-height:3px;background:var(--bg4);border-top:1px solid var(--edge2);transition:all .12s}
-  .hb .bar.high{background:hsl(var(--h) calc(var(--s) * .9) 21%);border-top-color:var(--edge3)}
-  .hb .num{font-size:10px;color:var(--dim);font-variant-numeric:tabular-nums;text-align:center;letter-spacing:.1em}
-  .hb:hover .bar{background:hsl(var(--h) calc(var(--s) * .8) 19%);border-top-color:var(--gold)}
-  .hb.on .bar{background:var(--edge2);border-top-color:var(--gold2)}
-  .hb.on .num{color:var(--gold)}
-  .hb:focus-visible{outline:1px solid var(--gold);outline-offset:3px}
-
-  form.add{background:var(--bg2);border:1px solid var(--edge2);padding:16px;clip-path:var(--cut);
-    box-shadow:inset 0 0 0 1px hsl(var(--h) var(--s) 67% / .05)}
-  .row1,.row2{display:flex;gap:9px;flex-wrap:wrap}
-  .row2{margin-top:9px}
-  input,select,textarea{background:var(--bg);border:1px solid var(--edge);color:var(--ink);
-    font-family:var(--sans);font-size:15px;padding:10px 12px;border-radius:0}
-  input::placeholder{color:var(--dim)}
-  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--edge3);
-    background:hsl(var(--h) calc(var(--s) * .5) 9%);box-shadow:0 0 0 1px hsl(var(--h) var(--s) 67% / .18)}
-  #f-title{flex:1 1 240px;min-width:0;font-family:var(--serif);font-size:16px}
-  #f-year{width:84px}
-  #f-score{width:92px;font-weight:700;font-variant-numeric:tabular-nums}
-  #f-date{width:148px;color-scheme:dark}
-  #f-dir{flex:1 1 200px;min-width:0}
-  #f-genres{flex:1 1 240px;min-width:0}
-  #f-note{width:100%;margin-top:9px;font-family:var(--serif)}
-  .btn{background:linear-gradient(180deg,hsl(var(--h) calc(var(--s) * .6) 15%),hsl(var(--h) calc(var(--s) * .6) 11%));
-    color:var(--gold);border:1px solid var(--edge3);font-family:var(--sans);font-size:12px;font-weight:700;
-    text-transform:uppercase;letter-spacing:.12em;padding:11px 20px;cursor:pointer;border-radius:0}
-  .btn:hover{color:var(--gold2);border-color:var(--gold);
-    background:linear-gradient(180deg,hsl(var(--h) calc(var(--s) * .7) 19%),hsl(var(--h) calc(var(--s) * .7) 13%))}
-  .btn:disabled{opacity:.45;cursor:default}
-  .btn.ghost{background:transparent;color:var(--muted);border-color:var(--edge)}
-  .btn.ghost:hover{color:var(--gold);border-color:var(--edge3);background:hsl(var(--h) calc(var(--s) * .5) 10%)}
-  .btn:focus-visible{outline:1px solid var(--gold2);outline-offset:2px}
-  .hint{margin-top:10px;font-size:13px;color:var(--gold)}
+  /* --- общие элементы --- */
+  input,select,textarea{font:inherit;font-size:15px;color:var(--ink);background:var(--bg2);
+    border:1px solid var(--line2);border-radius:8px;padding:10px 12px}
+  input::placeholder,textarea::placeholder{color:var(--dim)}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--sage)}
+  select{cursor:pointer;color-scheme:dark}
+  input[type=date]{color-scheme:dark}
+  .btn{font:inherit;font-size:14px;font-weight:600;letter-spacing:.01em;cursor:pointer;
+    padding:11px 18px;border-radius:9px;border:1px solid var(--sage);background:var(--sage);color:var(--onsage);
+    transition:background .15s,border-color .15s,color .15s,transform .15s}
+  .btn:hover{background:var(--sage2);border-color:var(--sage2)}
+  .btn:active{transform:translateY(1px)}
+  .btn:disabled{opacity:.45;cursor:default;transform:none}
+  .btn.ghost{background:transparent;color:var(--ink);border-color:var(--line2)}
+  .btn.ghost:hover{border-color:var(--sage);color:var(--sage2)}
+  .chip{font:inherit;font-size:13px;font-weight:600;cursor:pointer;padding:7px 13px;border-radius:999px;
+    border:1px solid var(--line2);background:transparent;color:var(--ink);transition:background .15s,border-color .15s,color .15s}
+  .chip:hover{border-color:var(--sage)}
+  .chip.on{background:var(--sage);border-color:var(--sage);color:var(--onsage)}
+  .linkbtn{background:none;border:0;padding:0;font:inherit;color:var(--sage);cursor:pointer;
+    text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
+  .icon{font:inherit;font-size:13px;font-weight:600;cursor:pointer;padding:7px 11px;border-radius:8px;
+    border:1px solid var(--line2);background:transparent;color:var(--muted)}
+  .icon:hover{color:var(--ink);border-color:var(--sage)}
+  .icon.del:hover,.icon.armed{color:var(--warn);border-color:var(--warn)}
+  .icon.armed{font-weight:700}
+  .err{color:var(--warn);font-size:14px;min-height:20px;margin:4px 0}
+  .hint{font-size:14px;color:var(--sticker);margin-top:8px}
   .hint:empty{display:none}
+  .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
-  .bar{display:flex;flex-wrap:wrap;gap:9px;align-items:center;margin:28px 0 4px}
-  .tabs{display:flex;gap:0;background:var(--bg2);border:1px solid var(--edge)}
-  .tab{background:none;border:0;color:var(--muted);font:inherit;font-size:12px;text-transform:uppercase;
-    letter-spacing:.12em;padding:9px 18px;cursor:pointer}
-  .tab.on{background:linear-gradient(180deg,hsl(var(--h) calc(var(--s) * .65) 18%),hsl(var(--h) calc(var(--s) * .65) 13%));
-    color:var(--gold2);box-shadow:inset 0 1px 0 var(--edge3)}
-  .tab:focus-visible{outline:1px solid var(--gold)}
-  #q{flex:1 1 170px;min-width:0;padding:9px 12px}
-  select{padding:9px 12px;cursor:pointer;color:var(--muted)}
-  .filter-note{width:100%;font-size:12px;color:var(--muted);display:none;align-items:center;gap:8px;
-    text-transform:uppercase;letter-spacing:.1em;margin-top:4px}
-  .filter-note.on{display:flex}
-  .linkbtn{background:none;border:0;color:var(--gold);font:inherit;cursor:pointer;padding:0;text-decoration:underline}
-
-  .list{margin-top:16px;border-top:1px solid var(--edge2);box-shadow:0 1px 0 var(--edge)}
-  .item{display:grid;grid-template-columns:74px 1fr 54px 92px 78px;align-items:center;gap:15px;
-    padding:12px 8px;border-bottom:1px solid var(--edge)}
-  .item:hover{background:linear-gradient(90deg,hsl(var(--h) var(--s) 67% / .07),hsl(var(--h) var(--s) 67% / .01))}
-  .item.editing{background:hsl(var(--h) calc(var(--s) * .6) 11%);box-shadow:inset 2px 0 0 var(--gold)}
-  .score{display:block;text-align:center;font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;
-    padding:7px 0;background:var(--bg2);border:1px solid var(--edge);
-    color:hsl(var(--h) calc(var(--s) * .45) 46%);
-    clip-path:polygon(6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%,0 6px)}
-  .score.s-mid{color:hsl(var(--h) calc(var(--s) * .75) 60%);border-color:hsl(var(--h) calc(var(--s) * .7) 21%)}
-  .score.s-high{color:var(--gold2);border-color:var(--edge3);
-    background:linear-gradient(180deg,hsl(var(--h) calc(var(--s) * .8) 14%),hsl(var(--h) calc(var(--s) * .6) 10%));
-    text-shadow:0 0 14px hsl(var(--h) var(--s) 80% / .45)}
-  .score.s-low{color:hsl(var(--h) calc(var(--s) * .4) 32%)}
-  .rank{font-size:10px;color:var(--dim);text-align:center;font-variant-numeric:tabular-nums;
-    letter-spacing:.12em;margin-bottom:3px}
-  .name{font-family:var(--serif);font-size:17px;line-height:1.3;word-break:break-word;color:var(--ink)}
-  .meta{font-size:11px;color:var(--dim);margin-top:4px;text-transform:uppercase;letter-spacing:.09em}
-  .note{font-family:var(--serif);font-size:14px;color:var(--muted);font-style:italic;margin-top:4px}
-  .by{display:none}
-  .year,.date{font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums;letter-spacing:.05em}
-  .acts{gap:4px;justify-content:flex-end;opacity:0}
-  .item:hover .acts,.item:focus-within .acts{opacity:1}
-  .icon{background:none;border:1px solid transparent;color:var(--muted);cursor:pointer;font-size:11px;
-    text-transform:uppercase;letter-spacing:.08em;padding:5px 7px}
-  .icon:hover{border-color:var(--edge2);color:var(--gold)}
-  .icon.del:hover{color:var(--warn);border-color:var(--warn)}
-  .icon.armed{color:var(--warn);border-color:var(--warn);font-weight:700}
-  .icon:focus-visible{outline:1px solid var(--gold)}
-  .empty{padding:50px 8px;color:var(--muted);font-family:var(--serif);font-size:16px;line-height:1.6}
-
-  .foot{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:28px;padding-top:20px;
-    border-top:1px solid var(--edge)}
-  .foot .who{margin-left:auto;font-size:12px;color:var(--dim);letter-spacing:.06em}
-  .build{margin-left:auto;font-size:11px;color:var(--dim);letter-spacing:.08em;opacity:.65}
-  .foot .who{margin-left:12px}
-  .banner{margin:0 0 18px;padding:12px 15px;font-size:14px;background:var(--bg2);
-    border:1px solid var(--edge2);border-left:3px solid var(--edge3);color:var(--muted)}
-  .banner.err{border-color:var(--warn);border-left-color:var(--warn);color:var(--warn)}
+  /* --- шапка --- */
+  .head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 28px;
+    padding:18px 0 14px;border-bottom:1px solid var(--line)}
+  .brand{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px 16px;min-width:0}
+  #pagetitle{margin:0;font:700 46px/1 var(--marker);color:var(--sage);transform:rotate(-3deg);display:inline-block}
+  .sub{font:800 23px/1 var(--cond);letter-spacing:.07em;text-transform:uppercase;color:var(--ink)}
+  .sub .for-auc{display:none}
+  body.auc-view .sub .for-films{display:none}
+  body.auc-view .sub .for-auc{display:inline}
+  .navbtn{align-self:center;font:800 15px/1 var(--cond);letter-spacing:.08em;text-transform:uppercase;cursor:pointer;
+    padding:9px 16px 8px;border-radius:999px;border:1px solid var(--line2);background:var(--bg2);color:var(--ink)}
+  .navbtn:hover{border-color:var(--sage);color:var(--sage2)}
+  .stats{display:flex;gap:22px;align-items:flex-end}
+  .stat{font-size:13px;color:var(--muted);line-height:1.2}
+  .stat b{display:block;font:800 30px/1 var(--cond);color:var(--ink);letter-spacing:.01em}
+  .stat.top b{color:var(--sage)}
+  .banner{margin:14px 0 0;padding:12px 16px;border-radius:10px;font-size:14px;line-height:1.5;
+    background:var(--bg3);border:1px solid var(--line2);color:var(--ink)}
+  .banner.err{border-color:var(--warn);color:var(--warn)}
   .banner:empty{display:none}
 
-  .modal{position:fixed;inset:0;background:hsl(var(--h) calc(var(--s) * .5) 3% / .86);display:none;padding:20px;overflow:auto;z-index:5}
-  .modal.on{display:block}
-  .sheet{max-width:640px;margin:44px auto;background:var(--bg2);border:1px solid var(--edge3);
-    padding:24px;clip-path:var(--cut);box-shadow:0 0 60px rgba(0,0,0,.7)}
-  .sheet.narrow{max-width:430px}
-  .sheet h2{margin:0 0 8px;font-family:var(--serif);font-size:17px;font-weight:400;color:var(--gold);
-    text-transform:uppercase;letter-spacing:.13em}
-  .sheet p{margin:0 0 16px;color:var(--muted);font-size:14px}
-  .sheet input{width:100%;margin-bottom:10px}
-  textarea{width:100%;min-height:190px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
-    font-size:13px;line-height:1.6;resize:vertical}
-  .prev{max-height:230px;overflow:auto;margin:14px 0;border:1px solid var(--edge)}
-  .prev div{display:flex;gap:12px;padding:7px 12px;border-bottom:1px solid var(--edge);font-size:14px}
-  .prev div:last-child{border:0}
-  .prev b{font-variant-numeric:tabular-nums;color:var(--gold);width:40px;text-align:right;flex:none}
-  .prev span.skip{color:var(--dim);text-decoration:line-through}
-  .sheet-acts{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
-  .err{color:var(--warn);font-size:13px;min-height:18px;margin-bottom:6px}
+  /* --- форма редактора --- */
+  form.add{margin:16px 0 0;padding:16px;border-radius:12px;background:var(--bg2);border:1px solid var(--line2)}
+  body.editor form.add{display:block}
+  .row1,.row2{display:flex;flex-wrap:wrap;gap:8px}
+  .row2{margin-top:8px}
+  #f-title{flex:1 1 260px;min-width:0}
+  #f-year{width:96px} #f-score{width:96px;font-weight:700} #f-date{width:160px}
+  #f-dir{flex:1 1 220px;min-width:0} #f-genres{flex:1 1 260px;min-width:0}
+  #f-note{width:100%;margin-top:8px}
 
-  /* выбор цвета */
-  .swatches{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
-  .sw{width:44px;height:44px;border:1px solid var(--edge2);cursor:pointer;padding:0;
-    clip-path:polygon(5px 0,100% 0,100% calc(100% - 5px),calc(100% - 5px) 100%,0 100%,0 5px)}
-  .sw:hover{border-color:var(--gold)}
-  .sw.on{border-color:var(--gold2);box-shadow:0 0 0 2px hsl(var(--h) var(--s) 67% / .35)}
-  .slab{display:block;font-size:10px;text-transform:uppercase;letter-spacing:.14em;color:var(--dim);margin-bottom:14px}
-  .slab input[type=range]{width:100%;margin:8px 0 0;padding:0;height:20px;accent-color:var(--gold);background:none;border:0}
+  /* --- полка: башня слева, раскрытая коробка справа --- */
+  .shelf{display:grid;grid-template-columns:minmax(0,620px) minmax(0,1fr);
+    height:calc(100vh - 96px);min-height:620px;border-bottom:1px solid var(--line)}
+  body.editor .shelf{height:auto;min-height:0}
+  body.editor .tower{max-height:78vh}
+  .towercol{display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--line)}
+  .tape{display:block;position:relative;margin:18px 52px 6px 34px}
+  .tape input{width:100%;height:56px;padding:0 20px;border:0;border-radius:2px;background:var(--tape);color:var(--ontape);
+    font:700 31px/1 var(--marker);transform:rotate(-.7deg);box-shadow:0 3px 8px rgba(0,0,0,.35)}
+  .tape input::placeholder{color:#857c63}
+  .tape input:focus{outline:none;box-shadow:0 0 0 2px var(--sticker),0 3px 8px rgba(0,0,0,.35)}
+  .bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 52px 4px 34px}
+  .tabs{display:flex;gap:6px}
+  .tab{font:inherit;font-size:13px;font-weight:600;cursor:pointer;height:36px;padding:0 14px;border-radius:18px;
+    border:1px solid var(--line2);background:transparent;color:var(--ink)}
+  .tab:hover{border-color:var(--sage)}
+  .tab.on{background:var(--sage);border-color:var(--sage);color:var(--onsage)}
+  .bar select{height:36px;padding:0 30px 0 12px;border-radius:18px;font-size:13px;font-weight:600;max-width:170px;
+    background:var(--bg2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%23a9b4a2' stroke-width='1.6' fill='none' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 12px center;
+    -webkit-appearance:none;appearance:none}
+  .histwrap{padding:6px 52px 6px 34px}
+  .hist{display:flex;gap:4px;align-items:flex-end;height:42px}
+  .hb{flex:1;display:flex;flex-direction:column;justify-content:flex-end;gap:3px;height:100%;
+    background:none;border:0;padding:0;cursor:pointer;font:inherit}
+  .hb .bar{display:block;margin:0;padding:0;width:100%;min-height:2px;border-radius:2px 2px 0 0;background:var(--rail2);transition:background .15s}
+  .hb .bar.high{background:var(--t1)}
+  .hb .num{font:700 12px/1 var(--cond);color:var(--dim);text-align:center}
+  .hb:hover .bar{background:var(--sage)}
+  .hb.on .bar{background:var(--sticker)}
+  .hb.on .num{color:var(--sticker)}
+  .filter-note{display:none;align-items:center;gap:8px;padding:0 52px 6px 34px;font-size:13px;color:var(--muted)}
+  .filter-note.on{display:flex}
 
-  /* ---------- аукцион ---------- */
-  .brand{display:flex;align-items:center;gap:16px;flex-wrap:wrap;min-width:0}
-  .navbtn{background:none;border:1px solid var(--edge2);color:var(--muted);font:inherit;font-size:11px;
-    text-transform:uppercase;letter-spacing:.16em;padding:7px 15px;cursor:pointer;
-    clip-path:polygon(5px 0,100% 0,100% calc(100% - 5px),calc(100% - 5px) 100%,0 100%,0 5px)}
-  .navbtn:hover{color:var(--gold2);border-color:var(--edge3);background:hsl(var(--h) calc(var(--s) * .6) 12%)}
-  .navbtn:focus-visible{outline:1px solid var(--gold);outline-offset:2px}
-  body.auc-view .hist,body.auc-view form.add,body.auc-view .bar,body.auc-view .list,
-  body.auc-view .stats,body.auc-view #copy-list,body.auc-view #open-import,body.auc-view #export{display:none}
-  body:not(.auc-view) #auction{display:none}
-  #auction{margin-top:24px}
-  .auc{display:grid;grid-template-columns:minmax(0,1fr) minmax(400px,560px);gap:34px;align-items:start}
-
-  /* --- панель секции --- */
-  .box{background:var(--bg2);border:1px solid var(--edge2);padding:15px 16px;margin-bottom:12px;
-    clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px)}
-  .box.flat{background:none;border:0;padding:0;clip-path:none}
-  .bxh{font-size:10px;text-transform:uppercase;letter-spacing:.17em;color:var(--dim);
-    margin-bottom:11px;display:flex;align-items:center;justify-content:space-between;gap:10px}
-  .bxh b{color:var(--muted);font-weight:400;letter-spacing:.1em}
-
-  /* --- колесо --- */
-  .wheelcol{order:0;min-width:0}
-  .wheelwrap{position:relative}
-  .wheelwrap svg{width:100%;height:auto;display:block}
-  #wheel{transform-origin:50% 50%}
-  .needle{position:absolute;top:-4px;left:50%;transform:translateX(-50%);width:0;height:0;
-    border-left:12px solid transparent;border-right:12px solid transparent;border-top:22px solid var(--gold2);
-    filter:drop-shadow(0 0 8px hsl(var(--h) var(--s) 67% / .55));z-index:2}
-  .wnote{margin-top:12px;text-align:center;font-size:11px;color:var(--dim);
-    text-transform:uppercase;letter-spacing:.09em;line-height:1.5}
-  .wnote:empty{display:none}
-  .winner{margin-top:14px;text-align:center;min-height:62px}
-  .winner:empty{min-height:0;margin-top:0}
-  .winner .wl{font-size:10px;text-transform:uppercase;letter-spacing:.18em;color:var(--dim)}
-  .winner .wn{font-family:var(--serif);font-size:23px;color:var(--gold2);margin-top:5px;line-height:1.25;
-    text-shadow:0 0 22px hsl(var(--h) var(--s) 80% / .35)}
-  .winner .wc{font-size:12px;color:var(--muted);margin-top:4px;font-variant-numeric:tabular-nums}
-  @media (prefers-reduced-motion: no-preference){
-    .winner .wl,.winner .wn,.winner .wc{animation:winIn .42s cubic-bezier(.2,.7,.3,1) both}
-    .winner .wn{animation-delay:.06s}
-    .winner .wc{animation-delay:.12s}
-    @keyframes winIn{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
+  .tower{flex:1;min-height:0;overflow-y:auto;padding:8px 52px 48px 34px;overscroll-behavior:contain;
+    background:linear-gradient(90deg,var(--rail) 0 22px,var(--rail2) 22px 26px,transparent 26px)}
+  .sp{margin:0 0 3px}
+  .spine{width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto 40px;align-items:center;gap:12px;
+    height:46px;padding:0 8px 0 14px;border:0;border-radius:2px 4px 4px 2px;cursor:pointer;font:inherit;text-align:left;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.16),inset 0 -2px 0 rgba(0,0,0,.28);
+    transition:transform .3s cubic-bezier(.2,.8,.2,1),filter .2s}
+  .spine:hover{transform:translateX(12px);filter:brightness(1.07)}
+  .spine.on{transform:translateX(26px)}
+  .spine .rk{font-style:normal;opacity:.65;margin-right:.45em}
+  .spine .st{font:800 21px/1 var(--cond);letter-spacing:.03em;text-transform:uppercase;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .spine .sy{font-size:13px;font-weight:500;opacity:.85;white-space:nowrap}
+  .sticker{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;
+    background:var(--sticker);color:var(--onsticker);font:800 18px/1 var(--cond);
+    box-shadow:0 1px 2px rgba(0,0,0,.4);transform:rotate(-8deg)}
+  .t0{background:var(--t0);color:var(--onsage)}
+  .t1{background:var(--t1);color:#f3f8ee}
+  .t2{background:var(--t2);color:#e7f0e1}
+  .t3{background:var(--t3);color:#e8eadf}
+  .t4{background:var(--t4);color:#d3d6cc}
+  .item.editing .spine{outline:2px solid var(--sticker);outline-offset:-2px}
+  .empty{padding:30px 0;font:600 27px/1.2 var(--marker);color:var(--muted)}
+  .empty small{display:block;margin-top:10px;font:14px/1.5 var(--sans)}
+  @media (prefers-reduced-motion:no-preference){
+    .tower.fresh .sp{animation:spIn .5s cubic-bezier(.2,.8,.2,1) both}
+    .tower.fresh .sp:nth-child(2){animation-delay:.03s}.tower.fresh .sp:nth-child(3){animation-delay:.06s}
+    .tower.fresh .sp:nth-child(4){animation-delay:.09s}.tower.fresh .sp:nth-child(5){animation-delay:.12s}
+    .tower.fresh .sp:nth-child(6){animation-delay:.15s}.tower.fresh .sp:nth-child(7){animation-delay:.18s}
+    .tower.fresh .sp:nth-child(n+8){animation-delay:.21s}
+    @keyframes spIn{from{opacity:0;transform:translateX(-26px)}to{opacity:1;transform:none}}
   }
 
+  /* раскрытая коробка */
+  .case{min-height:0;overflow:auto;padding:26px 48px;display:flex;flex-direction:column;justify-content:safe center;gap:20px}
+  .box2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);width:100%;
+    max-width:min(860px,calc((100vh - 400px) * 1.33));padding:18px;border-radius:14px;background:var(--bg3);
+    box-shadow:0 34px 70px -24px rgba(0,0,0,.8),inset 0 0 0 1px var(--line2)}
+  .insert{position:relative;aspect-ratio:2/3;border-radius:6px;overflow:hidden;background:var(--t2)}
+  .insert img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+  .insert .glare{position:absolute;inset:0;pointer-events:none;
+    background:linear-gradient(118deg,rgba(255,255,255,.13) 0 16%,transparent 32% 100%)}
+  .printed{position:absolute;inset:0;padding:10%;display:flex;flex-direction:column;justify-content:space-between;
+    container-type:inline-size;background:var(--t2)}
+  .printed b{font:800 14cqw/.92 var(--cond);text-transform:uppercase;color:var(--sage);word-break:break-word}
+  .printed span{font-size:6cqw;color:var(--muted)}
+  .tray{position:relative;display:grid;place-items:center;padding:6%;background:var(--bg2);border-radius:0 6px 6px 0}
+  .disc{position:relative;width:100%;aspect-ratio:1;border-radius:50%;container-type:inline-size;
+    background:repeating-radial-gradient(circle,rgba(0,0,0,.035) 0 1px,transparent 1px 3px),
+      conic-gradient(from 90deg,#c8ccc4,#eef0ea 12%,#b4b9ae 25%,#e6e9e1 38%,#bfc4b9 50%,#f3f4ef 62%,#b9beb3 75%,#e9ece4 88%,#c8ccc4);
+    box-shadow:0 14px 30px rgba(0,0,0,.55),inset 0 0 0 2px rgba(255,255,255,.45)}
+  .disc .sheen{position:absolute;inset:0;border-radius:50%;mix-blend-mode:screen;
+    background:conic-gradient(from 20deg,transparent 0 8%,rgba(255,255,255,.6) 11%,transparent 15% 46%,rgba(150,255,205,.35) 50%,transparent 54% 100%)}
+  .disc .hub{position:absolute;inset:35%;border-radius:50%;
+    background:radial-gradient(circle,var(--bg2) 0 40%,#dfe2da 41% 47%,rgba(255,255,255,.35) 48% 100%)}
+  .disc .dt{position:absolute;left:16%;right:16%;top:12%;text-align:center;font:700 6.6cqw/1.02 var(--marker);color:#15181a;
+    transform:rotate(-7deg);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
+  .disc .ds{position:absolute;left:0;right:0;bottom:9%;text-align:center;font:700 21cqw/1 var(--marker);color:#15181a;transform:rotate(-4deg)}
+  .disc .ds small{font-size:9cqw}
+  @media (prefers-reduced-motion:no-preference){
+    .disc.inA{animation:discInA 1.35s cubic-bezier(.16,.84,.24,1) both}
+    .disc.inB{animation:discInB 1.35s cubic-bezier(.16,.84,.24,1) both}
+    .disc .sheen{animation:sheen 8s linear infinite}
+    @keyframes discInA{from{transform:translateX(-58%) rotate(-460deg);opacity:0}to{transform:none;opacity:1}}
+    @keyframes discInB{from{transform:translateX(-58%) rotate(-460deg);opacity:0}to{transform:none;opacity:1}}
+    @keyframes sheen{to{transform:rotate(360deg)}}
+  }
+  .cmeta{display:flex;flex-wrap:wrap;gap:18px 36px;align-items:flex-start;max-width:860px}
+  .cmeta .ctext{flex:1 1 320px;min-width:0}
+  .cmeta h2{margin:0 0 8px;font:800 40px/.95 var(--cond);letter-spacing:.01em;text-transform:uppercase;color:var(--ink);word-break:break-word}
+  .cmeta p{margin:0;font-size:15px;line-height:1.6;color:var(--muted)}
+  .cmeta .when{color:var(--dim)}
+  .stick{flex:0 1 280px;margin:0;padding:16px 20px 18px;background:var(--sticker);color:var(--onsticker);
+    font:700 26px/1.12 var(--marker);transform:rotate(1.6deg);box-shadow:0 10px 22px -6px rgba(0,0,0,.55);word-break:break-word}
+  .acts{display:none;gap:6px;flex-wrap:wrap;margin-top:14px}
+  body.editor .acts{display:flex}
+  .inline-case{display:none}
 
-  /* --- запуск --- */
-  .spinrow{display:flex;gap:7px;align-items:stretch;flex-wrap:wrap}
-  #spin{flex:1 1 100%;font-size:14px;padding:16px 20px}
-  .dur{display:flex;align-items:center;gap:7px;border:1px solid var(--edge);background:var(--bg);
-    padding:7px 11px;flex:1 1 auto}
-  .dur span{font-size:10px;text-transform:uppercase;letter-spacing:.12em;color:var(--dim)}
-  .dur input{width:48px;padding:3px 5px;font-size:14px;text-align:center;font-variant-numeric:tabular-nums;
-    background:none;border:0;color:var(--ink)}
-  .dur input:focus{outline:none;box-shadow:none;border-bottom:1px solid var(--gold)}
-  .dur em{font-style:normal;font-size:12px;color:var(--dim)}
-  .fmtrow{display:flex;margin-top:10px;border:1px solid var(--edge)}
-  .fmt{flex:1;background:none;border:0;color:var(--muted);font:inherit;font-size:11px;text-transform:uppercase;
-    letter-spacing:.1em;padding:10px 6px;cursor:pointer}
-  .fmt.on{background:linear-gradient(180deg,hsl(var(--h) calc(var(--s) * .65) 19%),hsl(var(--h) calc(var(--s) * .65) 13%));
-    color:var(--gold2);box-shadow:inset 0 1px 0 var(--edge3)}
-  .fmt:focus-visible{outline:1px solid var(--gold)}
-  .setrow{display:flex;align-items:center;gap:11px;margin-top:10px}
-  .setrow .sl{font-size:10px;text-transform:uppercase;letter-spacing:.12em;color:var(--dim);flex:none}
-  .setrow select{flex:1;min-width:0;padding:7px 9px;font-size:13px}
-  .setrow input[type=range]{flex:1;min-width:0;accent-color:var(--gold);background:none;border:0;padding:0;height:20px}
-  .setrow .sv{font-size:11px;color:var(--muted);flex:none;min-width:52px;text-align:right;font-variant-numeric:tabular-nums}
-  [hidden]{display:none!important}
+  /* --- подвал --- */
+  .foot{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-top:18px}
+  .foot .btn{padding:9px 14px;font-size:13px}
+  .build{margin-left:auto;font-size:12px;color:var(--dim)}
+  .who{font-size:13px;color:var(--dim)}
 
-  /* --- таймер --- */
-  .timer{display:flex;align-items:center;gap:11px}
-  .tval{font-size:38px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.03em;
-    color:var(--ink);min-width:122px;background:none;border:0;padding:0;text-align:left;
-    font-family:var(--sans);cursor:pointer;line-height:1}
-  .tval:hover{color:var(--gold2)}
-  .tval.low{color:var(--gold2);text-shadow:0 0 20px hsl(var(--h) var(--s) 80% / .45)}
-  .tval.done{color:var(--warn);text-shadow:none}
-  #tedit{width:122px;font-size:32px;font-weight:700;font-variant-numeric:tabular-nums;padding:2px 6px}
-  .timer .btn{padding:9px 15px}
-  .tquick{display:flex;flex-wrap:wrap;gap:4px;margin-top:0;align-items:center}
-  .tright{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-left:auto}
-  .chip{background:var(--bg);border:1px solid var(--edge);color:var(--muted);font:inherit;font-size:12px;
-    padding:6px 10px;cursor:pointer;border-radius:0}
-  .chip:hover{border-color:var(--edge3);color:var(--gold2)}
-  .chip:focus-visible{outline:1px solid var(--gold)}
-  .chip.on{border-color:var(--edge3);color:var(--gold2);background:hsl(var(--h) calc(var(--s) * .6) 14%)}
-  .chip.sq{padding:10px 12px;font-size:14px;line-height:1}
-  .chip.toggle{display:flex;align-items:center;gap:6px;cursor:default;margin-left:auto}
-  .chip.toggle input[type=checkbox]{width:15px;height:15px;margin:0;accent-color:var(--gold);cursor:pointer}
-  .chip .mini{width:44px;padding:2px 4px;font-size:12px;text-align:center;font-variant-numeric:tabular-nums;
-    background:var(--bg2);border:1px solid var(--edge)}
-  .chip[data-add]{min-width:38px;text-align:center;font-variant-numeric:tabular-nums}
-
-  /* --- форма лота --- */
-  .aucform{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
-  #a-title{flex:1 1 200px;min-width:0;max-width:420px;font-family:var(--serif)}
-  #a-sum{width:110px;font-variant-numeric:tabular-nums}
-  .aerr{font-size:13px;color:var(--gold);margin-top:9px}
-  .aerr:empty{display:none}
-  input.bad{border-color:var(--warn)}
-
-  /* --- список лотов --- */
-  .auctools{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-bottom:11px}
-  #l-search{flex:1 1 170px;min-width:0;max-width:340px;padding:7px 11px;font-size:13px}
-  .lots{border-top:1px solid var(--edge2);max-height:44vh;overflow-y:auto;overscroll-behavior:contain}
-  .lot{display:grid;grid-template-columns:24px 1fr 104px 80px auto auto;align-items:center;gap:9px;
-    padding:9px 8px 8px;border-bottom:1px solid var(--edge);position:relative}
-  .lsum,.ladd{padding:7px 9px;font-size:14px;text-align:right;font-variant-numeric:tabular-nums;
-    background:var(--bg);border:1px solid var(--edge);color:var(--ink);min-width:0;width:100%}
-  .lsum:focus,.ladd:focus{border-color:var(--edge3);box-shadow:none;outline:1px solid var(--gold)}
-  .ladd{color:var(--gold2)}
-  .ladd::placeholder{color:var(--dim)}
-  .lplus{color:var(--gold);font-size:16px;font-weight:700;opacity:1}
-  .lplus:hover{border-color:var(--edge3);background:hsl(var(--h) calc(var(--s) * .6) 14%)}
-  .lot::after{content:"";position:absolute;left:7px;bottom:0;height:2px;width:var(--w,0);
-    background:linear-gradient(90deg,var(--barc,var(--edge3)),transparent);opacity:.85}
-  .lot:hover{background:hsl(var(--h) var(--s) 67% / .05)}
-  .lot.win{background:hsl(var(--h) var(--s) 67% / .12);box-shadow:inset 2px 0 0 var(--gold2)}
-  .lot.out{opacity:.34}
-  .lot.out .lt{text-decoration:line-through}
-  .lot.out::after{display:none}
-  .lnum{font-size:11px;color:var(--dim);font-variant-numeric:tabular-nums;text-align:right}
-  .lot .lt{font-family:var(--serif);font-size:16px;word-break:break-word;line-height:1.25}
-  .lot .lt small{display:block;font-family:var(--sans);font-size:11px;color:var(--dim);
-    letter-spacing:.06em;margin-top:3px;font-variant-numeric:tabular-nums}
-  .lot .lx{opacity:.45;transition:opacity .1s}
-  .lot:hover .lx,.lot:focus-within .lx{opacity:1}
-  .icon{background:none;border:1px solid transparent;color:var(--muted);cursor:pointer;font-size:13px;
-    padding:4px 7px;line-height:1}
-  .icon:hover{border-color:var(--edge2);color:var(--gold)}
-  .icon.del:hover{color:var(--warn);border-color:var(--warn)}
-  .icon.armed{color:var(--warn);border-color:var(--warn);font-weight:700}
-  .icon:focus-visible{outline:1px solid var(--gold)}
-  .aucempty{padding:30px 7px;color:var(--muted);font-family:var(--serif);font-size:15px;line-height:1.6}
-  .aucsum{font-size:10px;text-transform:uppercase;letter-spacing:.15em;color:var(--dim);
-    margin-left:auto;white-space:nowrap}
-  .aucacts{display:flex;gap:7px;flex-wrap:wrap;margin-top:9px}
-
-  .connrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:7px}
-  .connrow:last-of-type{margin-bottom:0}
-  .arr{color:var(--dim);font-size:12px}
-  .tbar{display:flex;align-items:center;gap:9px;flex-wrap:wrap;
-    padding-bottom:13px;margin-bottom:14px;border-bottom:1px solid var(--edge2)}
-  .tbar .tval{font-size:31px;min-width:88px}
-  .tstate{font-size:10px;text-transform:uppercase;letter-spacing:.14em;color:var(--dim);font-weight:400}
-  .tbar .chip{padding:5px 9px;font-size:11px}
-  .tbar .chip.toggle{margin-left:0}
-  .connhead{display:flex;align-items:center;gap:13px;flex-wrap:wrap}
-  .bxh2{font-size:10px;text-transform:uppercase;letter-spacing:.17em;color:var(--dim)}
-  .connhead .chip{margin-left:auto;padding:5px 9px;font-size:11px}
-  .conndetail{margin-top:12px}
-  .conndetail .chip.toggle{font-size:13px;padding:7px 12px;gap:7px}
-  .conndetail .chip .mini{width:60px;padding:5px 6px;font-size:16px;font-weight:700;
-    color:var(--gold2);border-color:var(--edge3)}
-  .conndetail .arr{font-size:15px;color:var(--muted)}
-  .conn .connnote{margin-top:10px}
-  .connst{font-size:10px;text-transform:uppercase;letter-spacing:.14em;color:var(--dim);font-weight:400}
-  .connst.live{color:var(--gold)}
-  .connnote{font-size:12px;color:var(--dim);line-height:1.5;margin-top:9px}
-  .connnote:empty{display:none}
-  .connnote b{color:var(--muted);font-weight:400}
-  #connstate.live{color:var(--gold2)}
-  .queue{margin-bottom:12px}
-  .queue:empty{display:none}
-  .qh{font-size:10px;text-transform:uppercase;letter-spacing:.16em;color:var(--dim);margin-bottom:8px}
-  .qrow{border:0;border-left:2px solid var(--gold);background:var(--bg2);
-    padding:9px 12px;margin-bottom:6px}
-  .qhint{margin-left:auto;text-transform:none;letter-spacing:0;font-size:11px;opacity:.65}
-  .qh{display:flex;align-items:baseline;gap:10px}
-  .qrow{cursor:grab}
-  .qrow:hover{background:hsl(var(--h) var(--s) 67% / .06)}
-  .qrow:active{cursor:grabbing}
-  .qrow.dragging{opacity:.4}
-  body.dragq .lot{outline:1px dashed hsl(var(--h) var(--s) 32%);outline-offset:-3px}
-  body.dragq .lot .lsum,body.dragq .lot .ladd{pointer-events:none}
-  .lot.dropto{outline:1px solid var(--gold);outline-offset:-3px;
-    background:hsl(var(--h) var(--s) 67% / .10)}
-  body.dragq .aucform{outline:1px dashed hsl(var(--h) var(--s) 32%);outline-offset:4px}
-  .aucform.dropto{outline:1px solid var(--gold);outline-offset:4px}
-  body.dragq .aucform::after{content:'бросьте сюда — заведу новый лот';
-    flex:1 0 100%;font-size:11px;color:var(--dim);margin-top:-2px}
-  @keyframes bumpf{from{background:hsl(var(--h) var(--s) 67% / .22)}to{background:transparent}}
-  .lot.bump{animation:bumpf 1.6s ease-out}
-
-  .qtop{display:flex;align-items:baseline;gap:9px;flex-wrap:wrap}
-  .qwho{font-size:12px;color:var(--dim)}
-  .qsum{font-variant-numeric:tabular-nums;font-weight:700;color:var(--gold);margin-left:auto}
-  .qtext{font-family:var(--serif);font-size:16px;margin:5px 0 8px;word-break:break-word}
-  .qacts{display:flex;gap:6px;flex-wrap:wrap}
-  .qacts .chip{font-size:12px}
-  .qacts .chip.ok{border-color:var(--edge3);color:var(--gold2)}
-  /* --- проверка честности --- */
-  .fair{margin-bottom:12px;padding:13px 15px;border:1px solid var(--edge);background:var(--bg2)}
-  .fair:empty{display:none}
-  .fair .fl{font-size:10px;text-transform:uppercase;letter-spacing:.17em;color:var(--dim);margin-bottom:8px}
-  .fair .frow{display:flex;gap:10px;align-items:baseline;font-size:12px;color:var(--muted);margin-bottom:5px}
-  .fair .frow span{flex:none;width:68px;font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:var(--dim)}
-  .fair code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;color:var(--gold2);
-    word-break:break-all;letter-spacing:.02em;cursor:pointer}
-  .fair code:hover{text-decoration:underline}
-  .fair .fnote{font-size:12px;color:var(--dim);line-height:1.5;margin:8px 0 6px}
-  .fair .linkbtn{font-size:12px}
-  .vout{margin:4px 0 14px;padding:11px 13px;border:1px solid var(--edge);font-size:13px;line-height:1.6;color:var(--muted)}
-  .vout:empty{display:none}
-  .vout.good{border-color:var(--edge3);color:var(--ink)}
-  .vout.bad{border-color:var(--warn);color:var(--warn)}
-  .vout code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;word-break:break-all;color:var(--gold)}
-  .vout b{color:var(--gold2)}
-
-  /* --- журнал --- */
-  .hist2 .hl{font-size:10px;text-transform:uppercase;letter-spacing:.16em;color:var(--dim);margin-bottom:7px}
-  .hist2 .hrow{display:flex;align-items:baseline;gap:10px;font-size:13px;color:var(--muted);
-    padding:5px 6px;border-bottom:1px solid var(--edge)}
-  .hist2 .hrow[data-h]{cursor:pointer}
-  .hist2 .hrow:hover{background:hsl(var(--h) var(--s) 67% / .05)}
-  .hist2 .ht{font-size:11px;color:var(--dim);font-variant-numeric:tabular-nums;flex:none;width:36px}
-  .hist2 .hn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .hist2 .hrow b{color:var(--gold);font-variant-numeric:tabular-nums;font-weight:600;flex:none}
-  .hist2 .hv{font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:var(--dim);flex:none;opacity:0}
-  .hist2 .hrow:hover .hv{opacity:1}
-  .hist2 .hmore{font-size:12px;color:var(--dim);padding:5px 6px}
-  .hist2 .hclear{font-size:12px;margin-top:8px}
-
-  /* --- настройки в окне --- */
+  /* --- окна --- */
+  .modal{position:fixed;inset:0;z-index:30;display:none;overflow:auto;padding:20px;background:rgba(4,8,6,.78)}
+  .modal.on{display:block}
+  .sheet{max-width:640px;margin:44px auto;padding:24px;border-radius:14px;background:var(--bg2);
+    border:1px solid var(--line2);box-shadow:0 30px 80px -20px rgba(0,0,0,.8)}
+  .sheet.narrow{max-width:440px}
+  .sheet h2{margin:0 0 8px;font:800 28px/1 var(--cond);text-transform:uppercase;letter-spacing:.03em;color:var(--ink)}
+  .sheet p{margin:0 0 16px;color:var(--muted);font-size:14px}
+  .sheet input{width:100%;margin-bottom:10px}
+  textarea{width:100%;min-height:190px;font:13px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;resize:vertical}
+  .prev{max-height:230px;overflow:auto;margin:14px 0;border:1px solid var(--line2);border-radius:8px}
+  .prev div{display:flex;gap:12px;padding:7px 12px;border-bottom:1px solid var(--line);font-size:14px}
+  .prev div:last-child{border:0}
+  .prev b{font:800 16px/1.3 var(--cond);color:var(--sage);width:40px;text-align:right;flex:none}
+  .prev span.skip{color:var(--dim);text-decoration:line-through}
+  .sheet-acts{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:6px}
   .crow{margin-bottom:12px}
   .crow.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   .crow input,.crow select{width:100%}
-  .clab{display:block;font-size:10px;text-transform:uppercase;letter-spacing:.14em;color:var(--dim);margin-bottom:5px}
-  .check{display:flex;align-items:flex-start;gap:9px;font-size:14px;color:var(--muted);margin-bottom:12px;cursor:pointer}
-  .check input{width:17px;height:17px;flex:none;margin:1px 0 0;accent-color:var(--gold)}
+  .clab{display:block;font-size:13px;color:var(--muted);margin-bottom:5px}
+  .check{display:flex;align-items:flex-start;gap:9px;font-size:14px;color:var(--ink);margin-bottom:12px;cursor:pointer}
+  .check input{width:18px;height:18px;flex:none;margin:1px 0 0;accent-color:var(--sage)}
+  .swatches{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+  .sw{width:46px;height:46px;border-radius:50%;border:2px solid var(--line2);cursor:pointer;padding:0}
+  .sw:hover{border-color:var(--ink)}
+  .sw.on{border-color:var(--sticker)}
+  .slab{display:block;font-size:13px;color:var(--muted);margin-bottom:14px}
+  .slab input[type=range]{width:100%;margin:8px 0 0;padding:0;height:20px;accent-color:var(--sage);background:none;border:0}
+  .vout{margin:4px 0 14px;padding:11px 13px;border:1px solid var(--line2);border-radius:8px;font-size:13px;line-height:1.6;color:var(--muted)}
+  .vout:empty{display:none}
+  .vout.good{border-color:var(--sage);color:var(--ink)}
+  .vout.bad{border-color:var(--warn);color:var(--warn)}
+  .vout code{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;word-break:break-all;color:var(--sage)}
+  .vout b{color:var(--sage2)}
+  .updbar{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:40;display:flex;align-items:center;gap:12px;
+    padding:11px 15px;border-radius:12px;background:var(--bg3);border:1px solid var(--sage);color:var(--ink);font-size:14px;
+    box-shadow:0 10px 30px rgba(0,0,0,.5)}
+  .updbar button{font:inherit;font-weight:700;cursor:pointer;padding:7px 14px;border:0;border-radius:8px;background:var(--sage);color:var(--onsage)}
 
-  @media (max-width:1020px){
-    .auc{grid-template-columns:1fr;gap:20px}
-    .wheelcol{order:1;max-width:400px;margin:0 auto;width:100%}
-    .aucside{order:2}
-    .winner{min-height:0}
-    .winner:empty{margin-top:0}
+  /* ===== аукцион ===== */
+  body.auc-view{--h:var(--h-auc,100);--s:var(--s-auc,40%)}
+  body.auc-view .shelf,body.auc-view .stats,body.auc-view form.add,
+  body.auc-view #copy-list,body.auc-view #open-import,body.auc-view #export{display:none!important}
+  body:not(.auc-view) #auction{display:none}
+  #auction{padding-top:20px}
+  .auc{display:grid;grid-template-columns:minmax(0,1fr) minmax(420px,600px);gap:40px;align-items:start}
+  .box{padding:16px;margin-bottom:12px;border-radius:12px;background:var(--bg2);border:1px solid var(--line)}
+  .box.flat{padding:0;background:none;border:0}
+
+  /* таймер */
+  .tbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding-bottom:16px;margin-bottom:16px;border-bottom:1px solid var(--line)}
+  .tval{font:800 54px/.9 var(--cond);letter-spacing:.01em;color:var(--ink);background:none;border:0;padding:0;cursor:pointer;min-width:112px;text-align:left}
+  .tval:hover{color:var(--sage2)}
+  .tval.low{color:var(--sticker)}
+  .tval.done{color:var(--warn)}
+  #tedit{width:120px;font:800 40px/1 var(--cond);padding:2px 8px}
+  .tbar .btn{padding:10px 16px}
+  .tstate{font-size:13px;font-weight:500;color:var(--dim)}
+  .tright{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-left:auto}
+  .tquick{display:flex;flex-wrap:wrap;gap:4px}
+  .tquick .chip{min-width:42px;padding:6px 9px;font:800 15px/1 var(--cond)}
+  .chip.toggle{display:flex;align-items:center;gap:7px;cursor:default;font-weight:500}
+  .chip.toggle input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--sage);cursor:pointer}
+  .chip .mini{width:52px;padding:3px 6px;border-radius:6px;font:800 17px/1.1 var(--cond);text-align:center;background:var(--bg);border:1px solid var(--line2)}
+
+  /* лот: название на скотче, ставка */
+  .aucform{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+  #a-title{flex:1 1 240px;min-width:0;height:54px;border:0;border-radius:2px;padding:0 18px;background:var(--tape);color:var(--ontape);
+    font:700 28px/1 var(--marker);transform:rotate(-.5deg);box-shadow:0 3px 8px rgba(0,0,0,.35)}
+  #a-title::placeholder{color:#857c63}
+  #a-title:focus{box-shadow:0 0 0 2px var(--sticker),0 3px 8px rgba(0,0,0,.35)}
+  #a-sum{width:130px;height:54px;font:800 24px/1 var(--cond);text-align:center}
+  .aucform .btn{height:54px;padding:0 22px;font-size:15px}
+  .aerr{font-size:14px;color:var(--sticker);margin:-2px 0 10px}
+  .aerr:empty{display:none}
+  input.bad{border-color:var(--warn)!important}
+  .auctools{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:10px}
+  #l-search{flex:1 1 180px;min-width:0;max-width:340px;height:38px;padding:0 14px;border-radius:19px;font-size:14px}
+  .aucsum{margin-left:auto;font:800 17px/1 var(--cond);letter-spacing:.04em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
+
+  /* лоты — корешки, цвет квадрата = цвет сектора на диске */
+  .lots{max-height:46vh;overflow-y:auto;overscroll-behavior:contain;padding:2px 4px 2px 0}
+  .lot{position:relative;display:grid;grid-template-columns:26px minmax(0,1fr) 112px 84px 40px 40px;align-items:center;gap:8px;
+    min-height:56px;padding:7px 8px 9px 10px;margin-bottom:4px;border-radius:3px 6px 6px 3px;background:var(--bg3);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.05),inset 0 -2px 0 rgba(0,0,0,.25)}
+  .lnum{width:26px;height:26px;border-radius:5px;display:grid;place-items:center;font:800 14px/1 var(--cond);
+    background:var(--barc,var(--rail2));color:var(--lnk,#111)}
+  .lot .lt{min-width:0;font:800 20px/1.05 var(--cond);letter-spacing:.02em;text-transform:uppercase;color:var(--ink);word-break:break-word}
+  .lot .lt small{display:block;margin-top:3px;font:500 12.5px/1.2 var(--sans);letter-spacing:0;text-transform:none;color:var(--muted)}
+  .lsum,.ladd{width:100%;min-width:0;height:40px;padding:0 10px;text-align:right;border-radius:8px}
+  .lsum{font:800 20px/1 var(--cond);background:var(--sticker);color:var(--onsticker);border:0}
+  .lsum:focus{box-shadow:0 0 0 2px var(--sage)}
+  .ladd{font:700 16px/1 var(--cond);background:var(--bg);color:var(--sage)}
+  .lot .icon{width:40px;height:40px;padding:0;display:grid;place-items:center;font-size:18px;line-height:1}
+  .lplus{color:var(--sage)!important}
+  .lot::after{content:"";position:absolute;left:10px;bottom:3px;height:2px;width:var(--w,0);max-width:calc(100% - 20px);
+    background:var(--barc,var(--sage));border-radius:1px;opacity:.85}
+  .lot:hover{background:hsl(calc(var(--h) + 38) calc(var(--s) * .45) 14%)}
+  .lot.win{box-shadow:inset 0 0 0 2px var(--sage);background:hsl(calc(var(--h) + 30) calc(var(--s) * .55) 16%)}
+  .lot.out{opacity:.38}
+  .lot.out .lt{text-decoration:line-through}
+  .lot.out::after{display:none}
+  .lot .lx{opacity:.5;transition:opacity .15s}
+  .lot:hover .lx,.lot:focus-within .lx{opacity:1}
+  .aucempty{padding:24px 4px;font:600 26px/1.2 var(--marker);color:var(--muted)}
+  .aucacts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+  .chip.armed{border-color:var(--warn);color:var(--warn)}
+  .wundo{display:inline-block;margin-top:10px;font-size:13px}
+  body.screen .wundo{opacity:.55}
+  @keyframes bumpf{from{background:hsl(calc(var(--h) - 4) calc(var(--s) * 1.05) 69% / .35)}to{background:var(--bg3)}}
+  .lot.bump{animation:bumpf 1.6s ease-out}
+
+  /* заявки — листки на скотче, их перетаскивают на лот */
+  .queue{margin-bottom:12px}
+  .queue:empty{display:none}
+  .qh{display:flex;align-items:baseline;gap:10px;margin-bottom:8px;font:800 17px/1 var(--cond);letter-spacing:.05em;text-transform:uppercase;color:var(--ink)}
+  .qhint{margin-left:auto;font:500 12.5px/1.2 var(--sans);letter-spacing:0;text-transform:none;color:var(--dim)}
+  .qrow{padding:11px 14px 12px;margin-bottom:8px;border-radius:3px;background:var(--tape);color:var(--ontape);cursor:grab;
+    box-shadow:0 4px 10px -4px rgba(0,0,0,.5)}
+  .qrow:nth-child(even){transform:rotate(.35deg)}
+  .qrow:nth-child(odd){transform:rotate(-.35deg)}
+  .qrow:active{cursor:grabbing}
+  .qrow.dragging{opacity:.4}
+  .qtop{display:flex;align-items:baseline;gap:9px;flex-wrap:wrap}
+  .qwho{font-size:12.5px;color:#5e5743}
+  .qsum{margin-left:auto;font:800 20px/1 var(--cond);color:var(--ontape)}
+  .qtext{margin:4px 0 8px;font:700 24px/1.1 var(--marker);word-break:break-word}
+  .qacts{display:flex;gap:6px;flex-wrap:wrap}
+  .qacts .chip{border-color:rgba(27,26,20,.3);color:var(--ontape);font-size:12.5px;padding:6px 11px}
+  .qacts .chip:hover{border-color:var(--ontape)}
+  .qacts .chip.ok{background:var(--ontape);border-color:var(--ontape);color:var(--tape)}
+  body.dragq .lot{outline:1px dashed var(--line2);outline-offset:-2px}
+  body.dragq .lot .lsum,body.dragq .lot .ladd{pointer-events:none}
+  .lot.dropto{outline:2px solid var(--sticker);outline-offset:-2px}
+  body.dragq .aucform{outline:1px dashed var(--line2);outline-offset:4px;border-radius:4px}
+  .aucform.dropto{outline:2px solid var(--sticker);outline-offset:4px}
+  body.dragq .aucform::after{content:'бросьте сюда — заведу новый лот';flex:1 0 100%;font-size:12.5px;color:var(--dim)}
+
+  /* подключения, честность, журнал */
+  .connhead{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+  .bxh2{font:800 17px/1 var(--cond);letter-spacing:.05em;text-transform:uppercase;color:var(--ink)}
+  .connst{font-size:13px;font-weight:500;color:var(--dim)}
+  .connst.live{color:var(--sage)}
+  .connst.live::before{content:"";display:inline-block;width:7px;height:7px;margin-right:6px;border-radius:50%;background:var(--sage);vertical-align:1px}
+  .connhead .chip{margin-left:auto}
+  .conndetail{margin-top:12px}
+  .connrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:8px}
+  .connrow .chip.toggle{font-size:14px;padding:6px 12px}
+  .arr{color:var(--dim)}
+  .connnote{margin-top:10px;font-size:13px;line-height:1.5;color:var(--dim)}
+  .connnote:empty{display:none}
+  .connnote b{color:var(--sage);font-weight:600}
+  .fair{margin-bottom:12px;padding:14px 16px;border-radius:12px;border:1px solid var(--line);background:var(--bg2)}
+  .fair:empty{display:none}
+  .fair .fl{font:800 16px/1 var(--cond);letter-spacing:.05em;text-transform:uppercase;color:var(--ink);margin-bottom:8px}
+  .fair .frow{display:flex;gap:10px;align-items:baseline;font-size:13px;color:var(--muted);margin-bottom:5px}
+  .fair .frow span{flex:none;width:80px;color:var(--dim)}
+  .fair code{font:13px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--sage);word-break:break-all;cursor:pointer}
+  .fair code:hover{text-decoration:underline}
+  .fair .fnote{font-size:13px;color:var(--dim);line-height:1.5;margin:8px 0 6px}
+  .hist2 .hl{font:800 16px/1 var(--cond);letter-spacing:.05em;text-transform:uppercase;color:var(--ink);margin:4px 0 8px}
+  .hist2 .hrow{display:flex;align-items:baseline;gap:10px;padding:6px 6px;border-bottom:1px solid var(--line);font-size:14px;color:var(--muted)}
+  .hist2 .hrow[data-h]{cursor:pointer}
+  .hist2 .hrow:hover{background:var(--bg2)}
+  .hist2 .ht{flex:none;width:40px;font:700 14px/1 var(--cond);color:var(--dim)}
+  .hist2 .hn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink)}
+  .hist2 .hrow b{flex:none;font:800 16px/1 var(--cond);color:var(--sage)}
+  .hist2 .hv{flex:none;font-size:12px;color:var(--dim);opacity:0}
+  .hist2 .hrow:hover .hv{opacity:1}
+  .hist2 .hmore{font-size:13px;color:var(--dim);padding:6px}
+  .hist2 .hclear{font-size:13px;margin-top:8px}
+
+  /* колесо — большая болванка */
+  .wheelcol{min-width:0}
+  .wheelwrap{position:relative;padding:14px 0 0}
+  .wheelwrap svg{width:100%;height:auto;display:block;filter:drop-shadow(0 24px 40px rgba(0,0,0,.55))}
+  #wheel{transform-origin:50% 50%}
+  .stage{position:relative}
+  .gloss{position:absolute;inset:1.6%;border-radius:50%;pointer-events:none;mix-blend-mode:screen;
+    background:conic-gradient(from 200deg,transparent 0 9%,rgba(255,255,255,.2) 13%,transparent 19% 52%,rgba(210,255,230,.13) 56%,transparent 62% 100%)}
+  .needle{position:absolute;top:0;left:50%;z-index:2;width:34px;height:42px;margin-left:-17px;
+    background:var(--sticker);clip-path:polygon(0 0,100% 0,100% 45%,50% 100%,0 45%);
+    filter:drop-shadow(0 3px 3px rgba(0,0,0,.45))}
+  .wempty{position:absolute;left:50%;top:66%;width:60%;transform:translate(-50%,-50%);text-align:center;pointer-events:none;
+    font:700 26px/1.15 var(--marker);color:var(--muted)}
+  .wheelwrap.has .wempty{display:none}
+  .wnote{margin-top:12px;text-align:center;font-size:13px;color:var(--dim)}
+  .wnote:empty{display:none}
+  .winner{margin-top:12px;text-align:center;min-height:74px}
+  .winner:empty{min-height:0;margin-top:0}
+  .winner .wl{font:800 15px/1 var(--cond);letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
+  .winner .wn{margin-top:4px;font:700 46px/1.05 var(--marker);color:var(--sage2);word-break:break-word}
+  .winner .wc{margin-top:4px;font-size:14px;color:var(--muted)}
+  @media (prefers-reduced-motion:no-preference){
+    .winner .wl,.winner .wn,.winner .wc{animation:winIn .5s cubic-bezier(.2,.8,.2,1) both}
+    .winner .wn{animation-delay:.06s}.winner .wc{animation-delay:.12s}
+    @keyframes winIn{from{opacity:0;transform:translateY(8px) rotate(-2deg)}to{opacity:1;transform:none}}
   }
+  .spinrow{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch}
+  #spin{flex:1 1 100%;padding:18px 20px;font:800 24px/1 var(--cond);letter-spacing:.1em;text-transform:uppercase;border-radius:12px}
+  #spin:disabled{background:var(--bg3);border-color:var(--line2);color:var(--dim);opacity:1}
+  .dur{flex:1 1 auto;display:flex;align-items:center;gap:8px;padding:6px 12px;border-radius:9px;border:1px solid var(--line2);background:var(--bg)}
+  .dur span{font-size:13px;color:var(--muted)}
+  .dur input{width:64px;padding:4px 6px;border:0;background:none;text-align:center;font:800 22px/1 var(--cond);color:var(--ink)}
+  .dur input:focus{box-shadow:0 1px 0 var(--sage)}
+  .dur em{font-style:normal;font-size:13px;color:var(--dim)}
+  .chip.sq{width:46px;padding:0;display:grid;place-items:center;border-radius:9px}
+  .chip.sq svg{width:20px;height:20px}
+  .fmtrow{display:flex;gap:4px;margin-top:10px;padding:4px;border-radius:12px;background:var(--bg)}
+  .fmt{flex:1;font:800 16px/1 var(--cond);letter-spacing:.05em;text-transform:uppercase;cursor:pointer;
+    padding:11px 6px;border:0;border-radius:9px;background:transparent;color:var(--muted)}
+  .fmt:hover{color:var(--ink)}
+  .fmt.on{background:var(--sage);color:var(--onsage)}
+  .setrow{display:flex;align-items:center;gap:12px;margin-top:12px}
+  .setrow .sl{flex:none;font-size:13px;color:var(--muted)}
+  .setrow select{flex:1;min-width:0;padding:8px 10px;font-size:14px}
+  .setrow input[type=range]{flex:1;min-width:0;padding:0;height:20px;border:0;background:none;accent-color:var(--sage)}
+  .setrow .sv{flex:none;min-width:52px;text-align:right;font:800 17px/1 var(--cond);color:var(--ink)}
 
-  /* ---------- простой вид страницы аукциона ----------
-     Отдельный плоский фон, без текстуры, градиента, срезов и свечений.
-     Акцент остаётся только там, где он несёт смысл: оценка шанса, победитель, запуск. */
-  body.auc-view{
-    --h:var(--h-auc,38);
-    --s:var(--s-auc,40%);
-    --pg:hsl(var(--h) 7% 9%);
-    --pg2:hsl(var(--h) 7% 12%);
-    --pgline:hsl(var(--h) 8% 20%);
-    background:var(--pg);
-    background-image:none;
-  }
-  body.auc-view::before{display:none}
-  body.auc-view .wrap{max-width:1560px}
-  body.auc-view .head{border-bottom-color:var(--pgline)}
-  body.auc-view .head::after{display:none}
-  body.auc-view h1{text-shadow:none}
-  body.auc-view .navbtn{border-color:var(--pgline);clip-path:none}
-  body.auc-view .navbtn:hover{background:var(--pg2)}
-  body.auc-view .box{background:var(--pg2);border-color:var(--pgline);clip-path:none}
-  body.auc-view .banner{background:var(--pg2);border-color:var(--pgline);border-left-color:var(--pgline)}
-  body.auc-view .lots{border-top-color:var(--pgline)}
-  body.auc-view .lot{border-bottom-color:var(--pgline)}
-  body.auc-view .lot::after{background:var(--barc,var(--pgline));opacity:.55}
-  body.auc-view .lot:hover{background:hsl(var(--h) 7% 14%)}
-  body.auc-view .lot.win{background:hsl(var(--h) 10% 16%);box-shadow:inset 2px 0 0 var(--gold)}
-  body.auc-view input,body.auc-view select,body.auc-view textarea{
-    background:var(--pg);border-color:var(--pgline)}
-  body.auc-view input:focus,body.auc-view select:focus{
-    border-color:var(--gold);box-shadow:none;background:var(--pg)}
-  body.auc-view .chip{background:var(--pg);border-color:var(--pgline)}
-  body.auc-view .chip:hover{background:var(--pg2);border-color:var(--gold)}
-  body.auc-view .chip.on{background:var(--pg2);border-color:var(--gold);color:var(--gold)}
-  body.auc-view .btn{background:var(--pg2);border-color:var(--pgline);color:var(--ink)}
-  body.auc-view .btn:hover{background:hsl(var(--h) 8% 16%);border-color:var(--gold);color:var(--gold)}
-  body.auc-view .btn.ghost{background:none}
-  body.auc-view #spin{background:var(--gold);border-color:var(--gold);color:hsl(var(--h) 12% 10%);font-weight:700}
-  body.auc-view #spin:hover{background:var(--gold2);border-color:var(--gold2);color:hsl(var(--h) 12% 10%)}
-  body.auc-view #spin:disabled{background:var(--pg2);border-color:var(--pgline);color:var(--dim)}
-  body.auc-view .fmtrow{border-color:var(--pgline)}
-  body.auc-view .fmt.on{background:var(--pg);color:var(--gold);box-shadow:inset 0 -2px 0 var(--gold)}
-  body.auc-view .tval.low{text-shadow:none}
-  body.auc-view .winner .wn{text-shadow:none}
-  body.auc-view .needle{filter:none;border-top-color:var(--gold)}
-  body.auc-view .fair{background:var(--pg2);border-color:var(--pgline)}
-  body.auc-view .hist2 .hrow{border-bottom-color:var(--pgline)}
-  body.auc-view .sheet{background:var(--pg2);border-color:var(--pgline);clip-path:none}
-  body.auc-view .modal{background:hsl(var(--h) 10% 4% / .88)}
-  body.auc-view .score{clip-path:none}
-
-  .updbar{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:20;
-    background:var(--bg2);border:1px solid var(--edge3);color:var(--ink);font-size:14px;
-    padding:11px 15px;display:flex;align-items:center;gap:12px;box-shadow:0 6px 24px rgba(0,0,0,.5)}
-  .updbar button{background:var(--gold);border:0;color:#1a1510;font:inherit;font-weight:700;
-    padding:7px 14px;cursor:pointer}
-  /* чистый вид для захвата окна в OBS */
-  /* Режим стрима: страницу смотрят зрители на большом экране, поэтому она
-     занимает его целиком, колесо растёт по высоте окна, а служебное прячется.
-     Блок подключений убран ещё и потому, что в нём видны имена аккаунтов. */
+  /* --- режим стрима: колесо на весь экран, служебное прячется --- */
+  .screenout{position:fixed;top:10px;right:12px;z-index:9;opacity:.25}
+  .screenout:hover{opacity:1}
+  body:not(.screen) .screenout{display:none}
   body.screen .head,body.screen .banner,body.screen .foot,body.screen .aucform,
   body.screen #auc-paste,body.screen #screen-on,body.screen #open-cfg,
   body.screen .hist2,body.screen .auctools,body.screen .tquick,
   body.screen .fmtrow,body.screen .setrow,body.screen .dur,
   body.screen #s-rnd,body.screen #s-snd,
   body.screen #connbox,body.screen .aucacts,body.screen .aerr,
-  body.screen .tbar .chip.toggle{display:none}
+  body.screen .tbar .chip.toggle{display:none!important}
   body.screen .fair{margin-top:14px}
   body.screen .fair .fnote,body.screen .fair .linkbtn{display:none}
-  body.screen .wrap{max-width:none;padding:2.2vh 3vw;box-sizing:border-box;
-    min-height:100vh;display:flex;flex-direction:column;justify-content:center}
-  body.screen .auc{grid-template-columns:minmax(0,51%) minmax(0,1fr);
-    gap:2.2vw;align-items:center}
-  body.screen .box.flat{border:0;background:none;padding:0}
+  body.screen .wrap{max-width:none;padding:2.2vh 3vw;min-height:100vh;display:flex;flex-direction:column;justify-content:center}
+  body.screen #auction{padding-top:0}
+  body.screen .auc{grid-template-columns:minmax(0,51%) minmax(0,1fr);gap:2.4vw;align-items:center}
   body.screen .wheelcol{display:flex;flex-direction:column;align-items:center;justify-content:center}
-  body.screen .wheelwrap{width:100%;max-width:min(74vh,980px);margin:0 auto}
-  body.screen .lots{max-height:82vh;overflow-y:auto}
+  body.screen .wheelwrap{width:100%;max-width:min(66vh,980px);margin:0 auto}
+  body.screen .wheelcol .box{width:100%;max-width:min(66vh,980px);margin:1.6vh auto 0;padding:0;background:none;border:0}
+  body.screen .lots{max-height:80vh}
   body.screen .tbar{padding-bottom:2.2vh;margin-bottom:2.2vh}
-  body.screen .tbar .tval{font-size:clamp(31px,5.4vh,76px);min-width:0}
-  body.screen .tbar .btn{font-size:clamp(11px,1.5vh,19px);padding:clamp(9px,1.3vh,18px) clamp(14px,2vh,28px)}
-  body.screen .tstate{font-size:clamp(10px,1.25vh,15px)}
-  body.screen .lot{padding:clamp(12px,2.5vh,38px) 10px;gap:clamp(10px,1.4vh,20px);
-    grid-template-columns:clamp(26px,3vh,42px) 1fr clamp(118px,13vh,180px) clamp(88px,10vh,140px) auto auto}
-  body.screen .lsum,body.screen .ladd{padding:clamp(8px,1.2vh,16px) 10px;
-    font-size:clamp(14px,1.8vh,24px)}
-  body.screen .lot .icon{width:clamp(26px,3vh,40px);height:clamp(26px,3vh,40px);
-    font-size:clamp(14px,1.8vh,23px)}
-  body.screen .lot .lt{font-size:clamp(17px,2.35vh,32px)}
-  body.screen .lot .lp{font-size:clamp(11px,1.45vh,19px)}
-  body.screen .lot .lnum{font-size:clamp(10px,1.4vh,18px)}
-  body.screen .qrow{padding:clamp(9px,1.2vh,18px) 12px}
-  body.screen .qtext{font-size:clamp(15px,2vh,27px)}
+  body.screen .tval{font-size:clamp(44px,8vh,110px);min-width:0}
+  body.screen .tbar .btn{font-size:clamp(13px,1.6vh,20px);padding:clamp(9px,1.3vh,18px) clamp(14px,2vh,28px)}
+  body.screen .tstate{font-size:clamp(12px,1.4vh,17px)}
+  body.screen .lot{min-height:0;padding:clamp(10px,2vh,30px) 12px;gap:clamp(8px,1.2vh,18px);
+    grid-template-columns:clamp(26px,3.2vh,44px) minmax(0,1fr) clamp(118px,14vh,190px) clamp(80px,10vh,140px) auto auto}
+  body.screen .lnum{width:clamp(26px,3.2vh,44px);height:clamp(26px,3.2vh,44px);font-size:clamp(14px,1.8vh,24px)}
+  body.screen .lot .lt{font-size:clamp(20px,3vh,42px)}
+  body.screen .lot .lt small{font-size:clamp(12px,1.5vh,20px)}
+  body.screen .lsum,body.screen .ladd{height:auto;padding:clamp(8px,1.2vh,16px) 10px;font-size:clamp(18px,2.4vh,32px)}
+  body.screen .lot .icon{width:clamp(30px,3.6vh,48px);height:clamp(30px,3.6vh,48px);font-size:clamp(16px,2vh,26px)}
+  body.screen .qrow{padding:clamp(9px,1.2vh,18px) 14px}
+  body.screen .qtext{font-size:clamp(24px,3vh,40px)}
   body.screen .winner{margin-top:2vh}
-  body.screen .winner .wn{font-size:clamp(30px,4.2vh,60px)}
-  body.screen .winner .wl{font-size:clamp(10px,1.3vh,16px)}
-  body.screen .winner .wc{font-size:clamp(12px,1.5vh,19px)}
-  body.screen .wnote{font-size:clamp(11px,1.4vh,17px);margin-top:1.4vh}
-  body.screen #spin{flex:1 1 100%;font-size:clamp(14px,2vh,26px);
-    padding:clamp(16px,2.2vh,30px) 20px}
-  .screenout{position:fixed;top:10px;right:12px;z-index:9;opacity:.25}
-  .screenout:hover{opacity:1}
-  body:not(.screen) .screenout{display:none}
+  body.screen .winner .wn{font-size:clamp(46px,7vh,100px)}
+  body.screen .winner .wl{font-size:clamp(15px,1.8vh,22px)}
+  body.screen .winner .wc{font-size:clamp(14px,1.6vh,20px)}
+  body.screen .wnote{font-size:clamp(13px,1.5vh,18px);margin-top:1.4vh}
+  body.screen #spin{font-size:clamp(24px,3vh,40px);padding:clamp(16px,2.2vh,30px) 20px}
 
-  @media (max-width:760px){
-    .auc{grid-template-columns:1fr;gap:22px}
-    .wheelcol{order:1;max-width:380px;margin:0 auto;width:100%}
+  /* --- узкие экраны --- */
+  @media (max-width:1060px){
+    .auc{grid-template-columns:minmax(0,1fr);gap:22px}
+    .wheelcol{order:1;max-width:460px;margin:0 auto;width:100%}
     .aucside{order:2}
-    .winner{min-height:0}
-    .winner:empty{margin-top:0}
   }
-
-  @media (max-width:640px){
-    .lot{grid-template-columns:16px 1fr 70px 50px auto auto;gap:5px;padding:9px 4px 7px}
-    .lsum,.ladd{padding:5px 4px;font-size:12px}
-    .lot .lt{font-size:15px}
-    .wrap{padding:22px 14px 60px}
-    .item{grid-template-columns:62px 1fr auto;gap:11px}
-    .year,.date{display:none}
-    .acts{opacity:1}
-    .score{font-size:19px;padding:6px 0}
-    .stats{gap:18px}
-    h1{font-size:21px;letter-spacing:.1em}
+  @media (max-width:860px){
+    .wrap{padding:0 14px 30px}
+    .head{padding:14px 0 12px;gap:10px 16px}
+    #pagetitle{font-size:40px}
+    .sub{font-size:19px}
+    .stats{gap:16px}
+    .stat b{font-size:24px}
+    .shelf{display:block;height:auto;min-height:0;border:0}
+    .towercol{border:0}
+    .case{display:none}
+    .tape{margin:14px 6px 4px 20px}
+    .bar,.histwrap,.filter-note{padding-left:20px;padding-right:2px}
+    .tower,body.editor .tower{max-height:none;overflow:visible;padding:8px 0 30px 30px;
+      background:linear-gradient(90deg,var(--rail) 0 18px,var(--rail2) 18px 22px,transparent 22px)}
+    .spine{height:50px;padding:0 6px 0 12px;gap:10px}
+    .spine .st{font-size:20px}
+    .spine:hover,.spine.on{transform:none}
+    .inline-case{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:center;
+      padding:14px 6px 16px 8px;background:var(--bg2);border-radius:0 0 8px 8px}
+    .inline-case .imeta{grid-column:1/-1;font-size:14px;line-height:1.5;color:var(--muted)}
+    .inline-case .imeta .when{color:var(--dim)}
+    .inline-case .stick{display:block;margin:10px 0 0;font-size:23px;padding:12px 14px;transform:rotate(.8deg)}
+    .inline-case .acts{margin-top:10px}
+    .tbar .tval{font-size:46px}
+    .tright{margin-left:0}
+    .lot{grid-template-columns:22px minmax(0,1fr) 76px 46px 32px 28px;gap:5px;padding:7px 6px 9px 8px}
+    .lot .icon{width:34px;height:36px;font-size:16px}
+    .lot .lx{width:30px}
+    .ladd{padding:0 6px}
+    .lot .lt{font-size:17px;word-break:normal;overflow-wrap:break-word}
+    .lsum{font-size:17px;padding:0 7px}
+    #a-title{flex-basis:100%}
+    #a-sum{flex:1 1 auto}
     input,select,textarea{font-size:16px}
-    .icon{padding:9px 10px;font-size:12px}
-    .btn{padding:12px 18px}
-    .hist{height:54px;gap:4px}
-    .foot .who{margin-left:0;flex:1 1 100%;margin-top:8px}
+    .foot .who{flex:1 1 100%}
     .sheet{margin:16px auto;padding:18px}
-    textarea{min-height:150px}
   }
-  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+  /* ===== Аукцион в стиле Pointauc: серые панели, голубой акцент, строки лотов.
+     Шрифты — наши: узкий Sofia для названий и сумм, рукописный Caveat для ввода лота. */
+  body.auc-view{
+    --bg:#1b1b1b;--bg2:#242424;--bg3:#2c2c2c;--rail:#1f1f1f;--rail2:#3a3a3a;
+    --line:#2f2f2f;--line2:#474747;
+    --ink:#ececec;--muted:#a8a8a8;--dim:#828282;
+    --sage:#90caf9;--sage2:#bbdefb;--onsage:#0b1a26;--t1:#64b5f6;
+    --pa-row:#262626;--pa-row2:#2f2f2f;--pa-soft:rgba(144,202,249,.08);--pa-edge:rgba(144,202,249,.5);
+  }
+  body.auc-view #pagetitle{color:hsl(calc(var(--h) - 4) calc(var(--s) * 1.05) 69%)}
+  body.auc-view .wrap{max-width:1640px}
+  body.auc-view .banner{background:var(--pa-row);border-color:var(--line2)}
+  #auction{padding-top:18px}
+  /* два этапа: сначала лоты и ставки, потом отдельный экран с колесом */
+  .pa-lots{display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,400px);gap:36px;align-items:start}
+  .pa-right{position:sticky;top:14px;min-width:0}
+  .pa-spin{display:none}
+  body.pa-wheel .pa-lots{display:none}
+  body.pa-wheel .pa-spin{display:block}
+  #pa-go{width:100%;height:58px;margin:4px 0 18px;display:flex;align-items:center;justify-content:center;gap:10px;
+    font:800 22px/1 var(--cond);letter-spacing:.08em;text-transform:uppercase;border-radius:6px}
+  #pa-go svg{transition:transform .2s}
+  #pa-go:hover svg{transform:translateX(4px)}
+  .pa-spinhead{display:flex;align-items:center;gap:16px;margin-bottom:10px}
+  .pa-back{border-radius:4px}
+  .pa-spinsum{font:800 17px/1 var(--cond);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+  .pa-spingrid{display:grid;grid-template-columns:minmax(220px,310px) minmax(0,1fr) minmax(290px,400px);
+    grid-template-areas:"list wheel side";gap:clamp(18px,2.2vw,32px);align-items:center}
+  .pa-wlist{grid-area:list;min-width:0;align-self:start;max-height:calc(100vh - 230px);overflow-y:auto;overscroll-behavior:contain;
+    padding:12px;border-radius:8px;background:var(--pa-row);border:1px solid var(--line)}
+  .pa-spingrid .wheelcol{grid-area:wheel}
+  .pa-spinside{grid-area:side}
+  .pa-wl-h{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:0 2px 10px}
+  .pa-wl-h b{font:800 17px/1 var(--cond);letter-spacing:.06em;text-transform:uppercase;color:var(--ink)}
+  .pa-wl-h span{font:700 13px/1 var(--sans);color:var(--muted)}
+  .pa-wl-empty{padding:8px 2px;font-size:14px;line-height:1.5;color:var(--muted)}
+  .pa-wl-r{display:grid;grid-template-columns:12px minmax(0,1fr) auto;align-items:center;gap:10px;padding:8px 10px;margin-bottom:4px;
+    border-radius:6px;background:#2b2b2b;transition:opacity .3s,background .3s}
+  .pa-wl-r i{width:12px;height:12px;border-radius:3px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+  .pa-wl-t{min-width:0;font:800 18px/1.05 var(--cond);letter-spacing:.02em;text-transform:uppercase;color:var(--ink);overflow-wrap:break-word}
+  .pa-wl-t small{display:block;margin-top:3px;font:500 12px/1.2 var(--sans);letter-spacing:0;text-transform:none;color:var(--dim)}
+  .pa-wl-s{font:700 11.5px/1 var(--sans);white-space:nowrap;padding:5px 8px;border-radius:12px;color:var(--sage);box-shadow:inset 0 0 0 1px var(--pa-edge)}
+  .pa-wl-r.duel{background:rgba(144,202,249,.1)}
+  .pa-wl-r.duel .pa-wl-s{background:rgba(144,202,249,.18)}
+  .pa-wl-r.win{background:var(--pa-soft);box-shadow:inset 0 0 0 1px var(--sage)}
+  .pa-wl-r.win .pa-wl-s{background:var(--sage);color:var(--onsage);box-shadow:none}
+  .pa-wl-r.out{opacity:.5;background:transparent;box-shadow:inset 0 0 0 1px var(--line)}
+  .pa-wl-r.out .pa-wl-t{text-decoration:line-through;text-decoration-thickness:2px;color:var(--muted)}
+  .pa-wl-r.out .pa-wl-s{color:var(--warn);box-shadow:inset 0 0 0 1px rgba(229,138,107,.5)}
+
+  .pa-spinside{min-width:0}
+  #auction .pa-spinside .winner{margin:0 0 14px;text-align:left}
+  #auction .pa-spinside .winner .wn{font-size:54px}
+  #auction input,#auction select{background-color:transparent;border-color:var(--line2);border-radius:4px}
+  #auction input:focus,#auction select:focus{border-color:var(--sage)}
+  #auction .btn{border-radius:4px}
+  #auction .btn.ghost{border-color:var(--pa-edge);color:var(--sage)}
+  #auction .btn.ghost:hover{background:var(--pa-soft);border-color:var(--sage);color:var(--sage2)}
+  #auction .chip{border-color:var(--line2)}
+  #auction .chip:hover{border-color:var(--sage)}
+  #auction .box,#auction .fair{background:var(--pa-row);border:1px solid var(--line);border-radius:8px}
+
+  /* верхняя строка: новый лот и поиск */
+  .pa-top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-bottom:12px}
+  #auction .pa-top .aucform{flex:1 1 430px;min-width:0;flex-wrap:nowrap;gap:10px;margin:0}
+  #auction #a-title{flex:1 1 140px;width:140px;min-width:0;height:48px;padding:0 14px;border:1px solid var(--line2);border-radius:4px;background:transparent;
+    color:var(--ink);font:700 25px/1 var(--marker);transform:none;box-shadow:none}
+  #auction #a-title::placeholder{color:var(--dim)}
+  #auction #a-title:focus{border-color:var(--sage);box-shadow:0 0 0 1px var(--sage)}
+  #auction #a-sum{flex:none;width:92px;height:48px;font:800 22px/1 var(--cond)}
+  #auction .aucform .btn{flex:none;height:48px;display:inline-flex;align-items:center;gap:8px;padding:0 18px;font-size:15px;white-space:nowrap}
+  .pa-search{flex:0 1 230px;min-width:170px;display:flex;align-items:center;gap:10px;height:48px;padding:0 14px;border-radius:4px;
+    background:#2a2a2a;border:1px solid transparent;color:var(--muted);cursor:text}
+  .pa-search:focus-within{border-color:var(--sage)}
+  #auction #l-search{flex:1;min-width:0;max-width:none;height:100%;padding:0;border:0;border-radius:0;background:transparent;font-size:15px}
+
+  /* лоты — строки как в Pointauc: номер, название, ставка, плюс, докинуть, корзина */
+  #auction .lots{max-height:calc(100vh - 300px);min-height:110px;padding:0 4px 0 0}
+  #auction .lot{grid-template-columns:28px minmax(0,1fr) 116px 40px 96px 40px;gap:8px;min-height:56px;margin-bottom:6px;
+    padding:8px 10px 10px 12px;border-radius:6px;border:1px solid transparent;background:var(--pa-row);box-shadow:none}
+  #auction .lot .lnum{order:1}#auction .lot .lt{order:2}#auction .lot .lsum{order:3}
+  #auction .lot .lplus{order:4}#auction .lot .ladd{order:5}#auction .lot .lx{order:6}
+  #auction .lot:hover{background:var(--pa-row2)}
+  #auction .lot.win{border-color:var(--sage);background:var(--pa-soft);box-shadow:none}
+  #auction .lot.bump{animation:paBump 1.6s ease-out}
+  @keyframes paBump{from{background:rgba(144,202,249,.28)}to{background:var(--pa-row)}}
+  #auction .lnum{width:24px;height:24px;border-radius:4px;font:800 13px/1 var(--cond)}
+  #auction .lot .lt{color:var(--ink)}
+  #auction .lot .lt small{color:var(--dim)}
+  #auction .lsum{border:1px solid transparent;background:transparent;color:var(--ink);font:800 22px/1 var(--cond)}
+  #auction .lsum:hover{border-color:var(--line2)}
+  #auction .lsum:focus{border-color:var(--sage);box-shadow:none}
+  #auction .ladd{border:1px solid var(--line2);background:transparent;color:var(--ink);text-align:center}
+  #auction .ladd::placeholder{color:var(--dim)}
+  #auction .lot .icon{border:0;border-radius:50%;background-color:transparent;color:var(--muted)}
+  #auction .lot .icon:hover{background-color:rgba(255,255,255,.08);color:var(--ink)}
+  #auction .lot .lplus{font-size:24px;font-weight:400}
+  #auction .lot .lx{opacity:1;font-size:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' fill='none' stroke='%23a8a8a8' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7h16M10 11v6M14 11v6M5.5 7l1 12a2 2 0 0 0 2 1.8h7a2 2 0 0 0 2-1.8l1-12M9 7V4.8A.8.8 0 0 1 9.8 4h4.4a.8.8 0 0 1 .8.8V7'/%3E%3C/svg%3E") center/19px no-repeat}
+  #auction .lot .lx.armed{font-size:17px;font-weight:800;background-image:none;color:var(--warn);box-shadow:inset 0 0 0 1px var(--warn)}
+  #auction .lot::after{left:12px;bottom:3px;opacity:.6}
+  #auction .lot.out{opacity:.35}
+  #auction .aucempty{padding:30px 6px;color:var(--muted)}
+
+  /* заявки зрителей */
+  #auction .qh{color:var(--ink)}
+  #auction .qrow{transform:none!important;border-radius:6px;border-left:3px solid var(--sage);background:var(--pa-row);color:var(--ink);box-shadow:none}
+  #auction .qwho{color:var(--muted)}
+  #auction .qsum{color:var(--sage)}
+  #auction .qacts .chip{border-color:var(--line2);color:var(--ink)}
+  #auction .qacts .chip.ok{background:var(--sage);border-color:var(--sage);color:var(--onsage)}
+
+  /* нижняя панель */
+  .pa-bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin:8px 0 18px;padding-top:12px;border-top:1px solid var(--line)}
+  .pa-grp{display:flex;flex-wrap:wrap}
+  .pa-b{position:relative;display:inline-flex;align-items:center;gap:7px;height:38px;padding:0 14px;margin-left:-1px;
+    border:1px solid var(--pa-edge);background:transparent;color:var(--sage);font:600 14px/1 var(--sans);cursor:pointer;white-space:nowrap}
+  .pa-grp .pa-b:first-child{margin-left:0;border-radius:4px 0 0 4px}
+  .pa-grp .pa-b:last-child{border-radius:0 4px 4px 0}
+  .pa-b:hover{z-index:1;border-color:var(--sage);background:var(--pa-soft)}
+  .pa-b.on{background:rgba(144,202,249,.16)}
+  .pa-b.sq{min-width:46px;justify-content:center;font:800 18px/1 var(--cond)}
+  #auction .pa-bar .aucsum{margin-left:auto}
+  #auction .pa-new{height:38px;padding:0 18px;font-size:14px}
+  #auction .pa-new.armed{background:var(--warn);border-color:var(--warn);color:#1b0c07}
+
+  /* таймер — крупно справа сверху */
+  #auction .tbar{display:flex;flex-direction:column;align-items:center;gap:10px;padding:0 0 14px;margin:0;border:0}
+  #auction .tval{min-width:0;font:800 104px/.88 var(--cond);letter-spacing:.02em;color:#fff;text-align:center;font-variant-numeric:tabular-nums}
+  #auction .tval:hover{color:var(--sage2)}
+  #auction .tval.low{color:var(--sticker)}
+  #auction .tval.done{color:var(--warn)}
+  #auction #tedit{width:220px;text-align:center;font:800 64px/1 var(--cond)}
+  .tctl{display:flex;align-items:center;gap:10px}
+  #auction .tright{margin:0;justify-content:center}
+  #auction .tquick .chip{border-radius:4px}
+
+  /* колесо */
+  #auction .wheelwrap{width:100%;max-width:max(300px,min(100%,calc(100vh - 270px)));margin:0 auto;padding-top:10px}
+  #auction .wheelwrap svg{filter:drop-shadow(0 18px 30px rgba(0,0,0,.55))}
+  #auction .gloss{display:none}
+  #auction .needle{background:#ececec}
+  #auction .wempty{color:var(--muted)}
+  #auction .winner .wl{color:var(--muted)}
+  #auction .winner .wn{color:var(--sage2)}
+  #auction #spin{border-radius:6px}
+  #auction .fmtrow{padding:3px;border:1px solid var(--line2);border-radius:6px;background:transparent}
+  #auction .fmt{border-radius:4px}
+  #auction .dur{border-color:var(--line2);border-radius:4px;background:transparent}
+  #auction .chip.sq{border-radius:4px}
+
+  /* режим стрима */
+  body.screen .pa-top,body.screen .pa-bar,body.screen #pa-go,body.screen .pa-spinhead{display:none!important}
+  body.screen .pa-lots{grid-template-columns:minmax(0,1fr) minmax(0,38%);align-items:center}
+  body.screen .pa-right{position:static}
+  body.screen #auction .tval{font-size:clamp(64px,16vh,220px)}
+  body.screen #auction .wheelwrap{max-width:min(84vh,1100px)}
+  body.screen .pa-spingrid{grid-template-columns:minmax(0,24%) minmax(0,1fr) minmax(0,28%);grid-template-areas:"list wheel side";align-items:center}
+  body.screen .pa-wlist{max-height:86vh}
+  body.screen .pa-wl-t{font-size:clamp(18px,2.4vh,30px)}
+  body.screen .pa-wl-s{font-size:clamp(11px,1.4vh,16px)}
+  body.screen #auction .pa-spinside .winner .wn{font-size:clamp(46px,7vh,100px)}
+  body.screen #auction .lots{max-height:84vh}
+
+  @media (max-width:1060px){
+    .pa-lots,.pa-spingrid{grid-template-columns:minmax(0,1fr)}
+    .pa-spingrid{grid-template-areas:"wheel" "side" "list"}
+    .pa-wlist{max-height:none}
+    .pa-right{position:static;order:-1;max-width:520px;width:100%;margin:0 auto}
+    #auction .wheelcol{max-width:560px;width:100%;margin:0 auto}
+    #auction .pa-spinside .winner{text-align:center}
+  }
+  @media (max-width:860px){
+    #auction .pa-top .aucform{flex-wrap:wrap}
+    #auction #a-title{flex-basis:100%;width:100%}
+    #auction #a-sum{flex:1 1 auto;width:auto}
+    .pa-search{flex:1 1 100%}
+    #auction .lots{max-height:none}
+    #auction .lot{grid-template-columns:22px minmax(0,1fr) 72px 32px 46px 30px;gap:5px;padding:7px 6px 9px 8px}
+    #auction .lot .icon{width:32px;height:36px}
+    #auction .tval{font-size:76px}
+    #auction .pa-bar .aucsum{flex:1 1 100%;order:-1;margin:0}
+    .pa-b{padding:0 11px}
+  }
 </style>
 
 <body>
 <button class="btn ghost screenout" id="screen-off" type="button">Выйти из режима стрима</button>
 
 <div class="wrap">
-  <div class="head">
+  <header class="head">
     <div class="brand">
-      <h1 id="pagetitle">Оценки фильмов</h1>
-      <button class="navbtn" id="viewtoggle">Auction</button>
+      <h1 id="pagetitle">Syringe9</h1>
+      <span class="sub"><span class="for-films">оценка фильмов</span><span class="for-auc">аукцион фильмов</span></span>
+      <button class="navbtn" id="viewtoggle" type="button">Аукцион</button>
     </div>
     <div class="stats">
       <div class="stat"><b id="s-count">—</b>фильмов</div>
       <div class="stat"><b id="s-avg">—</b>средняя</div>
       <div class="stat top"><b id="s-top">—</b>с оценкой 8+</div>
     </div>
-  </div>
-
-  <div class="hist" id="hist" role="group" aria-label="Распределение оценок"></div>
+  </header>
   <div class="banner" id="banner"></div>
 
   <div id="auction">
-    <div class="auc">
+    <div class="pa-lots" id="pa-lots">
       <div class="aucside">
+        <div class="pa-top">
+          <form class="aucform" id="aucform" autocomplete="off">
+            <input id="a-title" placeholder="название лота…" aria-label="Название лота">
+            <input id="a-sum" type="text" inputmode="decimal" autocomplete="off" placeholder="₽" aria-label="Ставка">
+            <button class="btn" type="submit"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Добавить лот</button>
+          </form>
+          <label class="pa-search"><span class="vh">Поиск среди лотов</span><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>
+            <input id="l-search" placeholder="Поиск среди лотов…" autocomplete="off">
+          </label>
+        </div>
+        <div class="aerr" id="a-err"></div>
+        <div class="queue" id="queue"></div>
+        <div class="lots" id="lots"></div>
+        <div class="pa-bar">
+          <div class="pa-grp">
+            <button class="pa-b" id="open-cfg" type="button" title="Настройки аукциона"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"></path></svg>Настройки</button>
+            <button class="pa-b" id="auc-paste" type="button" title="Вставить список лотов целиком"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12"></path><path d="M3.5 6h.01M3.5 12h.01M3.5 18h.01"></path></svg>Вставить списком</button>
+            <button class="pa-b sq" id="t-pct" type="button" title="Показывать проценты или суммы">%</button>
+            <button class="pa-b" id="t-sort" type="button" title="Порядок списка">по ставке</button>
+            <button class="pa-b" id="pa-screen" type="button" title="Показать лоты и таймер крупно — для эфира">Режим стрима</button>
+          </div>
+          <span class="aucsum" id="aucsum"></span>
+          <button class="btn pa-new" id="t-new" type="button" title="Очистить и начать новый аукцион">Новый аукцион</button>
+        </div>
+      </div>
+      <aside class="pa-right">
         <div class="tbar">
           <button class="tval" id="tval" type="button" title="Нажмите, чтобы задать время">10:00</button>
-          <input id="tedit" type="text" inputmode="numeric" hidden placeholder="10:00">
-          <button class="btn" id="tstart" type="button">Старт</button>
-          <button class="btn ghost" id="treset" type="button">Сброс</button>
-          <b class="tstate" id="tstate"></b>
+          <input id="tedit" type="text" inputmode="numeric" hidden placeholder="10:00" aria-label="Время таймера">
+          <div class="tctl">
+            <button class="btn" id="tstart" type="button">Старт</button>
+            <button class="btn ghost" id="treset" type="button">Сброс</button>
+            <b class="tstate" id="tstate"></b>
+          </div>
           <span class="tright">
-          <span class="tquick">
-            <button class="chip" data-add="-600" type="button" title="Убавить 10 минут">&#8722;10</button>
-            <button class="chip" data-add="-300" type="button" title="Убавить 5 минут">&#8722;5</button>
-            <button class="chip" data-add="-60" type="button" title="Убавить минуту">&#8722;1</button>
-            <button class="chip" data-add="60" type="button" title="Добавить минуту">+1</button>
-            <button class="chip" data-add="300" type="button" title="Добавить 5 минут">+5</button>
-            <button class="chip" data-add="600" type="button" title="Добавить 10 минут">+10</button>
-          </span>
-          <label class="chip toggle" title="Каждая новая ставка продлевает таймер">
-            <input type="checkbox" id="tauto"> ставка даёт
-            <input type="text" id="taddq" inputmode="numeric" class="mini"> сек
-          </label>
+            <span class="tquick">
+              <button class="chip" data-add="-600" type="button" title="Убавить 10 минут">&#8722;10</button>
+              <button class="chip" data-add="-300" type="button" title="Убавить 5 минут">&#8722;5</button>
+              <button class="chip" data-add="-60" type="button" title="Убавить минуту">&#8722;1</button>
+              <button class="chip" data-add="60" type="button" title="Добавить минуту">+1</button>
+              <button class="chip" data-add="300" type="button" title="Добавить 5 минут">+5</button>
+              <button class="chip" data-add="600" type="button" title="Добавить 10 минут">+10</button>
+            </span>
+            <label class="chip toggle" title="Каждая новая ставка продлевает таймер">
+              <input type="checkbox" id="tauto"> ставка даёт
+              <input type="text" id="taddq" inputmode="numeric" class="mini" aria-label="Секунд за ставку"> сек
+            </label>
           </span>
         </div>
-
-        <div class="box flat">
-          <form class="aucform" id="aucform" autocomplete="off">
-            <input id="a-title" placeholder="Название лота">
-            <input id="a-sum" type="text" inputmode="decimal" autocomplete="off" placeholder="Ставка">
-            <button class="btn" type="submit">Добавить</button>
-          </form>
-          <div class="aerr" id="a-err"></div>
-          <div class="auctools">
-            <input id="l-search" placeholder="Поиск среди лотов" autocomplete="off">
-            <button class="chip" id="t-pct" type="button" title="Показывать проценты или суммы">%</button>
-            <button class="chip" id="t-sort" type="button" title="Порядок списка">по ставке</button>
-            <button class="chip" id="t-new" type="button" title="Очистить и начать новый аукцион">новый</button>
-            <span class="aucsum" id="aucsum"></span>
-          </div>
-          <div class="queue" id="queue"></div>
-          <div class="lots" id="lots"></div>
-          <div class="aucacts">
-            <button class="btn ghost" id="open-cfg" type="button">Настройки</button>
-            <button class="btn ghost" id="auc-paste" type="button">Вставить списком</button>
-          </div>
-        </div>
-
+        <button class="btn" id="pa-go" type="button">Запустить колесо<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></button>
         <div class="box conn" id="connbox">
           <div class="connhead">
             <span class="bxh2">Подключения</span>
@@ -624,61 +804,77 @@
             <div class="connrow">
               <button class="btn ghost" id="tw-connect" type="button">Подключить Twitch</button>
               <label class="chip toggle" title="За сколько баллов канала сколько ставки начислять">
-                курс: за <input type="text" id="tw-in" inputmode="numeric" class="mini"> баллов
-                <span class="arr">&#8594;</span> <input type="text" id="tw-out" inputmode="numeric" class="mini">
+                курс: за <input type="text" id="tw-in" inputmode="numeric" class="mini" aria-label="Баллов"> баллов
+                <span class="arr">&#8594;</span> <input type="text" id="tw-out" inputmode="numeric" class="mini" aria-label="Ставки">
               </label>
             </div>
             <div class="connrow">
               <button class="btn ghost" id="da-connect" type="button">Подключить DonationAlerts</button>
               <label class="chip toggle" title="За сколько рублей доната сколько ставки начислять">
-                курс: за <input type="text" id="da-in" inputmode="numeric" class="mini"> &#8381;
-                <span class="arr">&#8594;</span> <input type="text" id="da-out" inputmode="numeric" class="mini">
+                курс: за <input type="text" id="da-in" inputmode="numeric" class="mini" aria-label="Рублей"> &#8381;
+                <span class="arr">&#8594;</span> <input type="text" id="da-out" inputmode="numeric" class="mini" aria-label="Ставки">
               </label>
             </div>
           </div>
           <div class="connnote" id="connnote"></div>
         </div>
-        <div class="fair" id="fair"></div>
-        <div class="hist2" id="aucHistory"></div>
+      </aside>
+    </div>
+    <div class="pa-spin" id="pa-spin">
+      <div class="pa-spinhead">
+        <button class="pa-b pa-back" id="pa-back" type="button"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"></path></svg>Лоты</button>
+        <span class="pa-spinsum" id="pa-spinsum"></span>
       </div>
-
-      <div class="wheelcol">
-        <div class="wheelwrap">
-          <div class="needle"></div>
-          <svg viewBox="0 0 300 300" aria-hidden="true">
-            <g id="wheel"></g>
-            <circle cx="150" cy="150" r="22" fill="var(--bg2)" stroke="var(--edge3)" stroke-width="1.5"></circle>
-          </svg>
+      <div class="pa-spingrid">
+        <div class="pa-wlist" id="pa-wlist" aria-live="polite"></div>
+        <div class="wheelcol">
+          <div class="wheelwrap">
+            <div class="needle"></div>
+            <div class="stage">
+              <svg viewBox="0 0 300 300" aria-hidden="true">
+                <circle cx="150" cy="150" r="149" fill="#2a2a2a"></circle>
+                <g id="wheel"></g>
+                <circle cx="150" cy="150" r="30" fill="#1c1c1c" stroke="#3d3d3d" stroke-width="1.5"></circle>
+                <circle cx="150" cy="150" r="6" fill="#90caf9"></circle>
+              </svg>
+              <div class="gloss"></div>
+            </div>
+            <div class="wempty" id="wempty">Добавьте лот —<br>он станет сектором колеса</div>
+          </div>
+          <div class="wnote" id="wheelnote"></div>
         </div>
-        <div class="wnote" id="wheelnote"></div>
-        <div class="winner" id="winner"></div>
-        <div class="box">
-          <div class="spinrow">
-            <button class="btn" id="spin" type="button">Крутить</button>
-            <label class="dur"><span>Время</span>
-              <input id="s-dur" type="text" inputmode="decimal"><em>с.</em>
-            </label>
-            <button class="chip sq" id="s-rnd" type="button" title="Случайное время вращения">🎲</button>
-            <button class="chip sq" id="s-snd" type="button" title="Звук при остановке">♪</button>
+        <div class="pa-spinside">
+          <div class="winner" id="winner"></div>
+          <div class="box">
+            <div class="spinrow">
+              <button class="btn" id="spin" type="button">Крутить</button>
+              <label class="dur"><span>Время</span>
+                <input id="s-dur" type="text" inputmode="decimal" aria-label="Время вращения, секунд"><em>сек</em>
+              </label>
+              <button class="chip sq" id="s-rnd" type="button" title="Случайное время вращения" aria-label="Случайное время вращения"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3.5"></rect><circle cx="9" cy="9" r="1.3" fill="currentColor" stroke="none"></circle><circle cx="15" cy="9" r="1.3" fill="currentColor" stroke="none"></circle><circle cx="9" cy="15" r="1.3" fill="currentColor" stroke="none"></circle><circle cx="15" cy="15" r="1.3" fill="currentColor" stroke="none"></circle><circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none"></circle></svg></button>
+              <button class="chip sq" id="s-snd" type="button" title="Звук при остановке" aria-label="Звук при остановке"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18V6L7.5 9.5H4z"></path><path d="M15.5 9a4.2 4.2 0 0 1 0 6"></path><path d="M18 6.5a8 8 0 0 1 0 11"></path></svg></button>
+            </div>
+            <div class="fmtrow" id="fmtrow">
+              <button class="fmt on" data-fmt="normal" type="button">Обычное</button>
+              <button class="fmt" data-fmt="dropout" type="button">Выбывание</button>
+              <button class="fmt" data-fmt="battle" type="button">Батл рояль</button>
+            </div>
+            <div class="setrow" id="droprow" hidden>
+              <span class="sl">Тип выбывания</span>
+              <select id="s-drop">
+                <option value="simulation">Симуляция</option>
+                <option value="classic">Классическое</option>
+              </select>
+            </div>
+            <div class="setrow">
+              <span class="sl">Разделение</span>
+              <input id="s-split" type="range" min="0" max="10" step="1" aria-label="Разделение крупных лотов">
+              <span class="sv" id="s-splitv">выкл</span>
+            </div>
+            <div class="aucacts"><button class="btn ghost" id="screen-on" type="button">Режим стрима</button></div>
           </div>
-          <div class="fmtrow" id="fmtrow">
-            <button class="fmt on" data-fmt="normal" type="button">Обычное</button>
-            <button class="fmt" data-fmt="dropout" type="button">Выбывание</button>
-            <button class="fmt" data-fmt="battle" type="button">Батл рояль</button>
-          </div>
-          <div class="setrow" id="droprow" hidden>
-            <span class="sl">Тип</span>
-            <select id="s-drop">
-              <option value="simulation">Симуляция</option>
-              <option value="classic">Классическое</option>
-            </select>
-          </div>
-          <div class="setrow">
-            <span class="sl">Разделение</span>
-            <input id="s-split" type="range" min="0" max="10" step="1">
-            <span class="sv" id="s-splitv">выкл</span>
-          </div>
-          <div class="aucacts"><button class="btn ghost" id="screen-on" type="button">Режим стрима</button></div>
+          <div class="fair" id="fair"></div>
+          <div class="hist2" id="aucHistory"></div>
         </div>
       </div>
     </div>
@@ -686,46 +882,53 @@
 
   <form class="add editor-only" id="form" autocomplete="off">
     <div class="row1">
-      <input id="f-title" placeholder="Название фильма">
-      <input id="f-year" type="number" min="1888" max="2100" placeholder="Год">
-      <input id="f-score" type="number" min="0" max="10" step="0.1" placeholder="0–10">
-      <input id="f-date" type="date">
+      <input id="f-title" placeholder="Название фильма" aria-label="Название фильма">
+      <input id="f-year" type="number" min="1888" max="2100" placeholder="Год" aria-label="Год">
+      <input id="f-score" type="number" min="0" max="10" step="0.1" placeholder="0–10" aria-label="Оценка">
+      <input id="f-date" type="date" aria-label="Дата просмотра">
       <button class="btn" id="submit" type="submit">Добавить</button>
       <button class="btn ghost" id="cancel" type="button" hidden>Отменить</button>
     </div>
     <div class="row2">
-      <input id="f-dir" placeholder="Режиссёр">
-      <input id="f-genres" placeholder="Жанры через запятую">
+      <input id="f-dir" placeholder="Режиссёр" aria-label="Режиссёр">
+      <input id="f-genres" placeholder="Жанры через запятую" aria-label="Жанры">
     </div>
-    <input id="f-note" placeholder="Заметка: что сказал, кому советует, тайм-код (необязательно)">
+    <input id="f-note" placeholder="Заметка: что сказал, кому советует, тайм-код (необязательно)" aria-label="Заметка">
     <div class="hint" id="hint"></div>
   </form>
 
-  <div class="bar">
-    <div class="tabs">
-      <button class="tab on" data-tab="all">Все</button>
-      <button class="tab" data-tab="top">Топ 8+</button>
-    </div>
-    <input id="q" placeholder="Поиск по названию и заметкам">
-    <select id="sort">
-      <option value="added">Сначала новые</option>
-      <option value="score">По оценке</option>
-      <option value="title">По алфавиту</option>
-      <option value="year">По году выхода</option>
-    </select>
-    <select id="genre"><option value="">Все жанры</option></select>
-    <div class="filter-note" id="fnote"><span id="fnote-text"></span><button class="linkbtn" id="fclear">сбросить</button></div>
+  <div class="shelf" id="shelf">
+    <section class="towercol" aria-label="Список фильмов">
+      <label class="tape"><span class="vh">Поиск по названию, режиссёру и заметкам</span>
+        <input id="q" placeholder="найти фильм…" autocomplete="off" type="search">
+      </label>
+      <div class="bar">
+        <div class="tabs">
+          <button class="tab on" data-tab="all" type="button">все</button>
+          <button class="tab" data-tab="top" type="button">8+</button>
+        </div>
+        <select id="sort" aria-label="Порядок">
+          <option value="added">сначала новые</option>
+          <option value="score">по оценке</option>
+          <option value="title">по алфавиту</option>
+          <option value="year">по году выхода</option>
+        </select>
+        <select id="genre" aria-label="Жанр"><option value="">все жанры</option></select>
+      </div>
+      <div class="histwrap"><div class="hist" id="hist" role="group" aria-label="Оставить только одну оценку"></div></div>
+      <div class="filter-note" id="fnote"><span id="fnote-text"></span><button class="linkbtn" id="fclear" type="button">сбросить</button></div>
+      <div class="tower" id="list"><div class="empty">Достаём диски…</div></div>
+    </section>
+    <section class="case" id="case" aria-live="polite"></section>
   </div>
 
-  <div class="list" id="list"><div class="empty">Загружаем список…</div></div>
-
   <div class="foot">
-    <button class="btn ghost" id="copy-list">Скопировать список</button>
-    <button class="btn ghost editor-only" id="open-import">Импорт из Discord</button>
-    <button class="btn ghost editor-only" id="open-theme">Цвет</button>
-    <button class="btn ghost editor-only" id="export">Скачать копию</button>
-    <span class="build" id="build">сборка 34 · 29.11</span>
-    <span class="who" id="who"><button class="linkbtn" id="login-link">Вход для редакторов</button></span>
+    <button class="btn ghost" id="copy-list" type="button">Скопировать список</button>
+    <button class="btn ghost editor-only" id="open-import" type="button">Импорт из Discord</button>
+    <button class="btn ghost editor-only" id="open-theme" type="button">Цвет</button>
+    <button class="btn ghost editor-only" id="export" type="button">Скачать копию</button>
+    <span class="build" id="build">сборка 37 · 03.12</span>
+    <span class="who" id="who"><button class="linkbtn" id="login-link" type="button">Вход для редакторов</button></span>
   </div>
 </div>
 
@@ -760,6 +963,16 @@
     <div class="crow">
       <label class="clab" for="v-hash">Отпечаток, который показывали до прокрута</label>
       <input id="v-hash" placeholder="первые 16 символов">
+    </div>
+    <div class="crow">
+      <label class="clab" for="v-fmt">Формат прокрута</label>
+      <select id="v-fmt">
+        <option value="normal|">Обычное колесо</option>
+        <option value="dropout|simulation">Выбывание · симуляция</option>
+        <option value="dropout|classic">Выбывание · классическое</option>
+        <option value="battle|simulation">Батл рояль · симуляция</option>
+        <option value="battle|classic">Батл рояль · классическое</option>
+      </select>
     </div>
     <div class="vout" id="v-out"></div>
     <div class="sheet-acts">
@@ -810,6 +1023,7 @@
       <div><label class="clab" for="c-tmin">Продлевать от ставки</label><input id="c-tmin" type="number" min="1"></div>
     </div>
     <label class="check"><input type="checkbox" id="c-tstart"> Запускать таймер сам, как только появится первый лот</label>
+    <label class="check"><input type="checkbox" id="c-keep"> После прокрута убирать победителя из списка — остальные лоты остаются со своими ставками</label>
     <label class="check"><input type="checkbox" id="c-fair"> Показывать отпечаток и зерно на странице — чтобы зрители могли проверить прокрут</label>
 
     <div class="sheet-acts">
@@ -913,7 +1127,7 @@
     base=SUPABASE_URL;proxyChecked=true;return true;
   }
   var films=[], me=null, tok=null;
-  var ui={tab:'all',sort:'added',q:'',band:null,genre:'',editing:null,dupOk:'',armed:null};
+  var ui={tab:'all',sort:'added',q:'',band:null,genre:'',editing:null,dupOk:'',armed:null,sel:null,flip:false};
   var $=function(s){return document.querySelector(s)};
   document.title=PAGE_TITLE; $('#pagetitle').textContent=PAGE_TITLE;
 
@@ -923,7 +1137,8 @@
   function norm(s){return s.toLowerCase().replace(/[^a-zа-яё0-9]/gi,'')}
   function today(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
   function dshort(s){if(!s)return '';var p=String(s).slice(0,10).split('-');return p[2]+'.'+p[1]+'.'+p[0].slice(2)}
-  function cls(v){return v>=8?'s-high':v>=6.5?'s-mid':v>=5?'':'s-low'}
+  /* Цвет корешка — одна честная шкала: 9+ светлый, дальше всё темнее. */
+  function tier(v){return v>=9?'t0':v>=8?'t1':v>=7?'t2':v>=6?'t3':'t4'}
   function say(msg,bad){var b=$('#banner');b.textContent=msg||'';b.className='banner'+(bad?' err':'')}
   function ls(k,v){try{return v===undefined?localStorage.getItem(k):(v===null?localStorage.removeItem(k):localStorage.setItem(k,v))}catch(e){return null}}
 
@@ -995,7 +1210,7 @@
   function logout(){
     tok=null;me=null;ls('kino-session',null);
     document.body.classList.remove('editor','auc-view');resetForm();
-    $('#viewtoggle').textContent='Auction';
+    $('#viewtoggle').textContent='Аукцион';
     $('#who').innerHTML='<button class="linkbtn" id="login-link">Вход для редакторов</button>';
     $('#login-link').addEventListener('click',function(){open('m-login')});
     render();
@@ -1094,7 +1309,7 @@
     if(ui.genre)out=out.filter(function(f){
       return (f.genres||'').toLowerCase().split(',').some(function(g){return g.trim()===ui.genre});
     });
-    if(ui.q){var q=ui.q.toLowerCase();out=out.filter(function(f){return (f.title+' '+(f.note||'')).toLowerCase().indexOf(q)>-1})}
+    if(ui.q){var q=ui.q.toLowerCase().replace(/ё/g,'е');out=out.filter(function(f){return (f.title+' '+(f.director||'')+' '+(f.note||'')).toLowerCase().replace(/ё/g,'е').indexOf(q)>-1})}
     var s=ui.sort;
     out.sort(function(a,b){
       if(s==='score')return b.score-a.score||b.created-a.created;
@@ -1104,6 +1319,59 @@
     });
     return out;
   }
+  /* Обложки скачивает робот GitHub в папку posters рядом со страницей.
+     Список того, что уже есть, лежит в posters/index.json. */
+  var posters={};
+  function posterUrl(f){var p=posters[f.id];return p?'posters/'+f.id+'.jpg?h='+(p.h8||'1'):''}
+  function loadPosters(){
+    if(location.protocol==='file:')return;
+    httpSend('posters/index.json?v='+Math.floor(Date.now()/600000),{})
+      .then(function(r){return r.ok?r.json():null})
+      .then(function(j){
+        if(!j||typeof j!=='object')return;
+        var k;for(k in j)if(k.charAt(0)==='_')delete j[k];
+        posters=j;lastCase='';
+        if(films.length)render();
+      }).catch(function(){});
+  }
+
+  /* --- раскрытая коробка: обложка, диск с маркером, подробности --- */
+  function posterHtml(f){
+    var p=posterUrl(f);
+    return '<div class="insert"><div class="printed"><b>'+esc(f.title)+'</b><span>'+esc(f.director||'')+
+      (f.year?' · '+f.year:'')+'</span></div>'+
+      (p?'<img src="'+p+'" alt="Обложка: '+esc(f.title)+'" onerror="this.parentNode.removeChild(this)">':'')+
+      '<div class="glare"></div></div>';
+  }
+  function discHtml(f,cls){
+    return '<div class="disc'+cls+'"><div class="sheen"></div><div class="hub"></div>'+
+      '<span class="dt">'+esc(f.title)+'</span><span class="ds">'+fmt(f.score)+'<small>/10</small></span></div>';
+  }
+  function metaHtml(f){
+    var a=[];
+    if(f.director)a.push(esc(f.director));
+    if(f.year)a.push(f.year);
+    var d=dshort(f.watched);
+    return a.join(' · ')+(f.genres?'<br>'+esc(f.genres):'')+(d?'<br><span class="when">смотрели '+d+'</span>':'');
+  }
+  function actsHtml(f){
+    return '<div class="acts"><button class="icon" type="button" data-edit="'+f.id+'">Изменить</button>'+
+      '<button class="icon del'+(ui.armed===f.id?' armed':'')+'" type="button" data-del="'+f.id+'">'+
+      (ui.armed===f.id?'Точно удалить?':'Удалить')+'</button></div>';
+  }
+  function caseFull(f,cls){
+    return '<div class="box2">'+posterHtml(f)+'<div class="tray">'+discHtml(f,cls)+'</div></div>'+
+      '<div class="cmeta"><div class="ctext"><h2>'+esc(f.title)+'</h2><p>'+metaHtml(f)+'</p>'+actsHtml(f)+'</div>'+
+      (f.note?'<p class="stick">'+esc(f.note)+'</p>':'')+'</div>';
+  }
+  function caseInline(f,cls){
+    return '<div class="inline-case">'+posterHtml(f)+discHtml(f,cls)+
+      '<div class="imeta">'+metaHtml(f)+(f.note?'<span class="stick">'+esc(f.note)+'</span>':'')+actsHtml(f)+'</div></div>';
+  }
+  function isPhone(){return !!(window.matchMedia&&window.matchMedia('(max-width:860px)').matches)}
+  var lastSel=null,lastCase='';
+
+  var firstPaint=false;
   function render(){
     var n=films.length;
     $('#s-count').textContent=n;
@@ -1114,7 +1382,7 @@
     films.forEach(function(f){b[Math.max(1,Math.round(f.score))-1]++});
     var max=Math.max.apply(null,b)||1;
     $('#hist').innerHTML=b.map(function(c,i){
-      var v=i+1,h=c?Math.round(8+c/max*38):3;
+      var v=i+1,h=c?Math.round(6+c/max*46):2;
       return '<button class="hb'+(ui.band===v?' on':'')+'" data-band="'+v+'" title="'+c+' с оценкой '+v+'">'+
         '<div class="bar'+(v>=8?' high':'')+'" style="height:'+h+'px"></div><div class="num">'+v+'</div></button>';
     }).join('');
@@ -1130,18 +1398,35 @@
     }).join('');
 
     var rows=visible(),ranked=(ui.tab==='top'&&ui.sort==='score');
+    /* ui.sel: null — выбрать первый, '' — на телефоне всё свёрнуто, иначе id фильма */
+    var inRows=function(id){return rows.some(function(f){return f.id===id})};
+    if(ui.sel!==''&&!inRows(ui.sel))ui.sel=rows.length?rows[0].id:null;
+    var shown=ui.sel||(rows[0]&&rows[0].id)||null;
+    var animate=(shown!==lastSel);
+    if(animate){ui.flip=!ui.flip;lastSel=shown}
+    var dcls=animate?(ui.flip?' inB':' inA'):'';
+    var cur=null;
     $('#list').innerHTML=rows.length?rows.map(function(f,i){
-      var meta=[f.director,f.genres].filter(Boolean).map(esc).join(' · ');
-      return '<div class="item'+(ui.editing===f.id?' editing':'')+'">'+
-        '<div>'+(ranked?'<div class="rank">'+(i+1)+'</div>':'')+'<div class="score '+cls(f.score)+'">'+fmt(f.score)+'</div></div>'+
-        '<div><div class="name">'+esc(f.title)+'</div>'+
-          (meta?'<div class="meta">'+meta+'</div>':'')+
-          (f.note?'<div class="note">'+esc(f.note)+'</div>':'')+
-          (f.by?'<div class="by">добавил: '+esc(f.by)+'</div>':'')+'</div>'+
-        '<div class="year">'+(f.year||'')+'</div><div class="date">'+dshort(f.watched)+'</div>'+
-        '<div class="acts"><button class="icon" data-edit="'+f.id+'">изм.</button>'+
-        '<button class="icon del'+(ui.armed===f.id?' armed':'')+'" data-del="'+f.id+'">'+(ui.armed===f.id?'точно?':'уд.')+'</button></div></div>';
-    }).join(''):'<div class="empty">'+(n?'Ничего не нашлось. Измените запрос или сбросьте фильтр.':'Список пока пуст.')+'</div>';
+      var on=(f.id===shown);if(on)cur=f;
+      var open=on&&ui.sel!=='';
+      return '<div class="sp item'+(ui.editing===f.id?' editing':'')+'">'+
+        '<button class="spine '+tier(f.score)+(open?' on':'')+'" type="button" data-pick="'+f.id+'" aria-expanded="'+(open?'true':'false')+'">'+
+          '<span class="st">'+(ranked?'<i class="rk">'+(i+1)+'</i>':'')+esc(f.title)+'</span>'+
+          '<span class="sy">'+(f.year||'')+'</span>'+
+          '<span class="sticker">'+fmt(f.score)+'</span></button>'+
+        (open?caseInline(f,dcls):'')+'</div>';
+    }).join(''):'<div class="empty">'+(n?'Такой болванки нет. Проверьте название или сбросьте фильтр.':'Список пока пуст.')+'</div>';
+    var ckey=cur?[cur.id,cur.title,cur.score,cur.note,cur.year,cur.director,cur.genres,cur.watched,posterUrl(cur),ui.armed===cur.id].join('|'):'';
+    if(ckey!==lastCase||animate){
+      $('#case').innerHTML=cur?caseFull(cur,dcls):'';
+      lastCase=ckey;
+    }
+
+    if(!firstPaint&&rows.length){
+      firstPaint=true;
+      var L=$('#list');L.classList.add('fresh');
+      setTimeout(function(){L.classList.remove('fresh')},1400);
+    }
 
     var fn=$('#fnote');
     if(ui.band!==null){fn.classList.add('on');$('#fnote-text').textContent='Показаны только оценки '+ui.band}
@@ -1167,7 +1452,7 @@
       rec.id=ui.editing;
       push('edit',rec).then(function(){
         var f=films.find(function(x){return x.id===rec.id});if(f)Object.assign(f,rec);
-        resetForm();render();say('');
+        lastCase='';resetForm();render();say('');
       }).catch(err).then(function(){btn.disabled=false});
     }else{
       if(films.some(function(x){return norm(x.title)===norm(t)})&&ui.dupOk!==norm(t)){
@@ -1188,7 +1473,19 @@
   $('#cancel').addEventListener('click',resetForm);
   function err(e){say(e.message||'Что-то пошло не так',true)}
 
-  $('#list').addEventListener('click',function(e){
+  function onShelfClick(e){
+    var pk=e.target.closest('[data-pick]');
+    if(pk){
+      var pid=pk.getAttribute('data-pick'), phone=isPhone();
+      var before=pk.getBoundingClientRect().top;
+      ui.sel=(phone&&ui.sel===pid)?'':pid;
+      render();
+      if(phone){
+        var again=document.querySelector('[data-pick="'+pid+'"]');
+        if(again)window.scrollBy(0,again.getBoundingClientRect().top-before);
+      }
+      return;
+    }
     var ed=e.target.closest('[data-edit]'),dl=e.target.closest('[data-del]');
     if(ed){
       var f=films.find(function(x){return x.id===ed.dataset.edit});if(!f)return;
@@ -1209,7 +1506,9 @@
         render();say('');
       }).catch(err);
     }
-  });
+  }
+  $('#list').addEventListener('click',onShelfClick);
+  $('#case').addEventListener('click',onShelfClick);
 
   /* ---------- фильтры ---------- */
   document.querySelectorAll('.tab').forEach(function(b){
@@ -1366,8 +1665,23 @@
   var history=[], segs=[], pool=null, roundNo=0, plan=null, duel=null;
   var cfg={dur:8,rndTime:false,durMin:5,durMax:15,format:'normal',dropout:'simulation',
            splitLevel:0,minBid:1,tDur:600,tAdd:0,tThreshold:1,tAutoStart:false,
-           showPct:true,sortMode:'sum',sound:true,showFair:false,twIn:1,twOut:1,daIn:1,daOut:1};
+           showPct:true,sortMode:'sum',sound:true,showFair:false,dropWinner:true,twIn:1,twOut:1,daIn:1,daOut:1};
   var timer={left:0,running:false,tick:null};
+  /* Победитель уходит из списка не сразу: пару секунд он ещё виден на колесе и в списке.
+     Любое действие с лотами или новый прокрут убирают его немедленно. */
+  var pendingOut=null,pendingT=null;
+  function flushWin(){
+    if(!pendingOut)return false;
+    clearTimeout(pendingT);pendingT=null;
+    var id=pendingOut;pendingOut=null;
+    var before=lots.length;
+    lots=lots.filter(function(l){return l.id!==id});
+    if(lots.length===before)return false;
+    if(lastWin===id)lastWin=null;
+    resetRound();aucSave();renderLots();renderQueue();
+    refreshCommit().then(ensurePlan);
+    return true;
+  }
 
   function rnd(){
     return (window.crypto&&window.crypto.getRandomValues)
@@ -1397,10 +1711,17 @@
     return hex(a);
   }
   /* Состав лотов в строгом порядке — он же входит в отпечаток и в проверку */
-  function snapshot(list){
+  /* Победитель выбирается по лотам строго в порядке отпечатка: по ставке, при
+     равенстве — по алфавиту. Проверка читает состав в том же порядке, поэтому
+     одно и то же зерно у обоих указывает на один и тот же лот. */
+  function snapTitle(t){return String(t).replace(/[|;]/g,' ')}
+  function snapOrder(list){
     return list.slice().sort(function(a,b){
-      return b.sum-a.sum||a.title.localeCompare(b.title,'ru');
-    }).map(function(l){return l.title.replace(/[|;]/g,' ')+':'+l.sum}).join(';');
+      return b.sum-a.sum||snapTitle(a.title).localeCompare(snapTitle(b.title),'ru');
+    });
+  }
+  function snapshot(list){
+    return snapOrder(list).map(function(l){return snapTitle(l.title)+':'+l.sum}).join(';');
   }
   /* Поток чисел 0..1, однозначно выводимый из зерна */
   function stream(sd,snap){
@@ -1430,6 +1751,7 @@
       el.innerHTML='<div class="fl">Проверка прокрута</div>'+
         '<div class="frow"><span>отпечаток</span><code>'+esc(revealed.hash.slice(0,16))+'</code></div>'+
         '<div class="frow"><span>зерно</span><code>'+esc(revealed.seed)+'</code></div>'+
+        '<div class="frow"><span>формат</span>'+esc(fmtName(revealed))+'</div>'+
         '<button class="linkbtn" id="fair-how">как проверить</button>';
     }else if(commit){
       el.innerHTML='<div class="fl">Отпечаток до прокрута</div>'+
@@ -1475,11 +1797,12 @@
       if(raw.timerLeft>0)timer.left=raw.timerLeft;
     }
     if(!Array.isArray(lots))lots=[];
+    if(raw&&raw.pend){var pid=raw.pend;lots=lots.filter(function(l){return l.id!==pid})}
     if(!timer.left)timer.left=cfg.tDur;
   }
   function aucSave(){
     try{ls('kino-lots',JSON.stringify({v:3,cfgV:2,lots:lots,win:lastResult,history:history.slice(0,40),
-        cfg:cfg,timerLeft:timer.left}))}catch(e){}
+        cfg:cfg,timerLeft:timer.left,pend:pendingOut}))}catch(e){}
   }
 
   /* --- лоты --- */
@@ -1501,6 +1824,7 @@
     return isNaN(n)?NaN:Math.round(n*mult);
   }
   function lotAdd(title,raw){
+    flushWin();
     title=String(title||'').trim();
     var amount=parseSum(raw);
     if(!title)return 0;
@@ -1523,7 +1847,9 @@
   }
 
   /* --- раунды (для режима на выбывание) --- */
-  function resetRound(){pool=null;roundNo=0;plan=null;duel=null}
+  /* кто и в каком порядке вылетел в текущей серии; после финала — итог прошлой серии */
+  var outLog=[], lastOut=[];
+  function resetRound(){pool=null;roundNo=0;plan=null;duel=null;outLog=[]}
   function activeLots(){
     if(cfg.format==='battle'&&duel&&duel.length===2)return duel;
     return pool||lots;
@@ -1553,14 +1879,24 @@
   }
 
   /* --- отрисовка --- */
-  /* Один тон, разная светлота: на плоском фоне колесо читается спокойнее,
-     чем набор разных оттенков, а соседние сектора всё равно различимы. */
-  function lotColor(i,n){
-    var f=n>1?i/n:0;
-    var light=15+f*10+(i%2?12:0);   // чередование сильнее градиента: соседи всегда различимы
-    var sat=0.28+(i%3)*0.08;
-    return 'hsl(var(--h) calc(var(--s) * '+sat.toFixed(2)+') '+light.toFixed(1)+'%)';
-  }
+  /* Сектора диска — материалы сайта: шалфей, хвоя, ценник, мох, скотч, олива,
+     серебро, ночь. Светлые и тёмные чередуются, соседей не перепутать. */
+  /* цвета секторов — яркие и легко различимые, как в Pointauc; текст на них тёмный */
+  var WHEEL=[
+    ['#e57373',1],
+    ['#64b5f6',1],
+    ['#ffd54f',1],
+    ['#81c784',1],
+    ['#ba68c8',1],
+    ['#ff8a65',1],
+    ['#4dd0e1',1],
+    ['#f06292',1],
+    ['#aed581',1],
+    ['#9575cd',1]
+  ];
+  function wheelIdx(i,n){var k=i%WHEEL.length;if(n>1&&i===n-1&&k===0)k=2;return k}
+  function lotColor(i,n){return WHEEL[wheelIdx(i,n)][0]}
+  function lotInk(i,n){return WHEEL[wheelIdx(i,n)][1]?'#16180f':'#eef3e6'}
   function arc(cx,cy,r,a0,a1){
     var p=function(a){a=(a-90)*Math.PI/180;return [cx+r*Math.cos(a),cy+r*Math.sin(a)]};
     var s=p(a0),e=p(a1),big=(a1-a0)>180?1:0;
@@ -1611,16 +1947,16 @@
     $('#lots').innerHTML=shown.length?shown.map(function(l,n){
       var pct=total?(l.sum/total*100):0, out=pool&&!alive[l.id];
       var i=act.findIndex(function(x){return x.id===l.id});
-      var c=out?'transparent':lotColor(i<0?0:i,act.length);
+      var c=out?'transparent':lotColor(i<0?0:i,act.length), ink=out?'var(--dim)':lotInk(i<0?0:i,act.length);
       return '<div class="lot'+(lastWin===l.id?' win':'')+(out?' out':'')+'"'+
         ' data-lotid="'+l.id+'"'+
-        ' style="--w:'+Math.max(2,pct).toFixed(1)+'%;--barc:'+c+'">'+
+        ' style="--w:'+Math.max(2,pct).toFixed(1)+'%;--barc:'+c+';--lnk:'+ink+'">'+
         '<span class="lnum">'+(n+1)+'</span>'+
         '<div class="lt">'+esc(l.title)+
           '<small>'+(cfg.showPct===false?money(l.sum):pctStr(pct)+'% · '+money(l.sum))+'</small></div>'+
         '<input class="lsum" data-sum="'+l.id+'" value="'+money(l.sum)+'" inputmode="decimal" '+
           'title="Текущая ставка — можно исправить">'+
-        '<input class="ladd" data-addto="'+l.id+'" placeholder="+" inputmode="decimal" '+
+        '<input class="ladd" data-addto="'+l.id+'" placeholder="₽" inputmode="decimal" '+
           'title="Докинуть к ставке: впишите сумму и нажмите плюс или Enter">'+
         '<button class="icon lplus" data-plus="'+l.id+'" title="Добавить к ставке">+</button>'+
         '<button class="icon del lx" data-lot="'+l.id+'" title="Убрать лот">×</button></div>';
@@ -1631,6 +1967,8 @@
       if(bEl)bEl.classList.add('bump');
     }
     drawWheel();
+    var pss=$('#pa-spinsum');if(pss)pss.textContent=$('#aucsum').textContent;
+    renderWheelList();
     $('#wheelnote').textContent=cfg.format==='normal'
       ? ''
       : 'Сектор показывает шанс вылететь: чем меньше ставка, тем больше сектор';
@@ -1646,10 +1984,22 @@
   function drawWheel(){
     buildSegs();
     var g=$('#wheel');
+    var wrap=document.querySelector('.wheelwrap');
     if(!segs.length){
-      g.innerHTML='<circle cx="150" cy="150" r="140" fill="var(--bg2)" stroke="var(--edge)"></circle>';
+      // пустое колесо показывает, как оно будет выглядеть: восемь бледных секторов
+      var gh=[],k,SEG=8;
+      for(k=0;k<SEG;k++){
+        gh.push('<path d="'+arc(150,150,140,k*360/SEG,(k+1)*360/SEG)+
+          '" fill="hsl(0 0% '+(17+(k%2)*3).toFixed(1)+'%)" '+
+          'stroke="rgba(0,0,0,.3)" stroke-width="1"></path>');
+      }
+      gh.push('<circle cx="150" cy="150" r="128" fill="none" stroke="rgba(233,223,196,.25)" '+
+        'stroke-width="1.5" stroke-dasharray="3 8"></circle>');
+      g.innerHTML=gh.join('');
+      if(wrap)wrap.classList.remove('has');
       return;
     }
+    if(wrap)wrap.classList.add('has');
     var n=activeLots().length,a=0,out=[];
     // при разделении подписываем только самую крупную часть лота, иначе одно
     // и то же название повторяется по кругу десяток раз
@@ -1661,21 +2011,24 @@
     segs.forEach(function(s){
       var sweep=s.share*360,a1=a+sweep;
       out.push('<path d="'+arc(150,150,140,a,Math.min(a1,a+359.99))+'" fill="'+lotColor(s.i,n)+
-               '" stroke="var(--edge2)" stroke-width="1"></path>');
+               '" stroke="rgba(0,0,0,.28)" stroke-width=".8"></path>');
       var first=!used[s.id]&&s.share===label[s.id];
       if(first)used[s.id]=1;
       if(sweep>=13&&first){
         var mid=(a+a1)/2,rad=(mid-90)*Math.PI/180,tx=150+90*Math.cos(rad),ty=150+90*Math.sin(rad);
-        var lim=sweep>=30?20:sweep>=20?16:12;
+        /* подпись идёт вдоль радиуса: место от ступицы до обода одно и то же */
+        var lim=sweep>=20?17:14;
         var txt=s.title.length>lim?s.title.slice(0,lim-1)+'…':s.title;
-        out.push('<text x="'+tx.toFixed(1)+'" y="'+ty.toFixed(1)+'" fill="var(--ink)" font-size="11" '+
-          'text-anchor="middle" dominant-baseline="middle" font-family="Georgia,serif" '+
-          'stroke="rgba(0,0,0,.55)" stroke-width="2.4" paint-order="stroke" stroke-linejoin="round" '+
+        txt=txt.toUpperCase();
+        var fs=txt.length>12?11.5:13;
+        out.push('<text x="'+tx.toFixed(1)+'" y="'+ty.toFixed(1)+'" fill="'+lotInk(s.i,n)+'" font-size="'+fs+'" font-weight="800" '+
+          'text-anchor="middle" dominant-baseline="middle" letter-spacing=".3" '+
+          'font-family="Sofia Sans Extra Condensed,Arial Narrow,Roboto Condensed,sans-serif" '+
           'transform="rotate('+(mid>180?mid+90:mid-90).toFixed(1)+' '+tx.toFixed(1)+' '+ty.toFixed(1)+')">'+esc(txt)+'</text>');
       }
       a=a1;
     });
-    out.push('<circle cx="150" cy="150" r="140" fill="none" stroke="var(--edge3)" stroke-width="2"></circle>');
+    out.push('<circle cx="150" cy="150" r="140" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="1"></circle>');
     g.innerHTML=out.join('');
   }
   function showResult(res,fresh){
@@ -1683,6 +2036,7 @@
     var lab=fresh?(cfg.format==='dropout'?'Остался последним':'Победитель'):'Прошлый прокрут';
     $('#winner').innerHTML='<div class="wl">'+lab+'</div><div class="wn">'+esc(res.title)+'</div>'+
       '<div class="wc">шанс был '+res.pct+'% · ставка '+money(res.sum)+'</div>';
+    if(res.back)$('#winner').insertAdjacentHTML('beforeend','<button class="linkbtn wundo" type="button" data-undo>вернуть «'+esc(res.back.title)+'» в список</button>');
   }
   function renderHistory(){
     if(!history.length){$('#aucHistory').innerHTML='';return}
@@ -1717,9 +2071,7 @@
      Числа берутся из потока, выведенного из зерна, поэтому серию можно
      воспроизвести и проверить. */
   function makePlan(list,next){
-    var base=list.slice().sort(function(a,b){
-      return b.sum-a.sum||a.title.localeCompare(b.title,'ru');
-    });
+    var base=snapOrder(list);
     var order=[], draws=0;
     if(cfg.dropout==='classic'){
       var rest0=base.slice();
@@ -1783,16 +2135,21 @@
     if(cfg.format!=='battle'||plan||lots.length<3||spinning)return Promise.resolve();
     var useSeed=CRYPTO_OK&&commit;
     var next=useSeed?stream(seed,commit.snap):function(){return Promise.resolve(rnd())};
-    return makePlan(lots,next).then(function(pl){
+    return makePlan(snapOrder(lots),next).then(function(pl){
       pl.used=lots.length+2;plan=pl;makeDuel();renderLots();
     }).catch(function(){});
   }
   function spin(){
+    if(flushWin()){refreshCommit().then(function(){spin()});return}
+    /* отпечаток обязан описывать ровно тот состав, что крутится сейчас */
+    if(CRYPTO_OK&&commit&&!spinning&&commit.snap!==snapshot(lots)){refreshCommit().then(function(){spin()});return}
+    if(!pool)lastOut=[];
     var list=activeLots();
     if(spinning||list.length<2)return;
     var w=weights(list), tot=w.reduce(function(a,b){return a+b},0);
     if(!tot)return;
     spinning=true;lastWin=null;$('#spin').disabled=true;
+    if(lastResult)lastResult.back=null;
 
     var useSeed=CRYPTO_OK&&commit;
     var sd=useSeed?seed:null, snap=useSeed?commit.snap:null, cHash=useSeed?commit.hash:null;
@@ -1803,11 +2160,11 @@
 
     var ready;
     if(cfg.format!=='normal'){
-      ready=plan?Promise.resolve(plan):makePlan(lots,next).then(function(pl){
+      ready=plan?Promise.resolve(plan):makePlan(snapOrder(lots),next).then(function(pl){
         pl.used=(pl.draws||lots.length)+2;plan=pl;return pl;
       });
     }else{
-      ready=next().then(function(r){return {single:list[pickBy(list,w,r)]}});
+      ready=next().then(function(r){var ol=snapOrder(list);return {single:ol[pickBy(ol,weights(ol),r)]}});
     }
 
     ready.then(function(res){
@@ -1898,6 +2255,7 @@
       var total=sum(lots);
       if(cfg.format!=='normal'){
         pool=(pool||lots.slice()).filter(function(l){return l.id!==chosen.id});
+        outLog.push(chosen.id);
         duel=null;roundNo++;
         if(pool.length===1)finish(pool[0],total,proof);
         else{
@@ -1917,16 +2275,23 @@
     history.unshift({title:win.title,sum:win.sum,pct:lastResult.pct,at:Date.now(),
                      seed:proof?proof.seed:null,hash:proof?proof.hash:null,
                      snap:proof?proof.snap:null,format:cfg.format,
-                     dropout:cfg.format==='dropout'?cfg.dropout:null});
+                     dropout:cfg.format!=='normal'?cfg.dropout:null});
     history=history.slice(0,40);
-    revealed=proof?{seed:proof.seed,hash:proof.hash,snap:proof.snap}:null;
+    revealed=proof?{seed:proof.seed,hash:proof.hash,snap:proof.snap,format:cfg.format,dropout:cfg.dropout}:null;
+    lastOut=outLog.slice();
     resetRound();
     seed=null;commit=null;                // следующий прокрут получит новое зерно
+    if(cfg.dropWinner!==false){
+      lastResult.back={id:win.id,title:win.title,sum:win.sum};
+      pendingOut=win.id;clearTimeout(pendingT);pendingT=setTimeout(flushWin,2600);
+    }
     showResult(lastResult,true);
     aucSave();renderLots();renderFair();
   }
   /* состав изменился: прошлое раскрытие больше не актуально, нужен новый отпечаток */
   function lotsChanged(){
+    flushWin();
+    lastOut=[];
     revealed=null;
     aucSave();renderLots();renderQueue();
     refreshCommit().then(ensurePlan);
@@ -2073,6 +2438,12 @@
     var plus=e.target.closest('[data-plus]');
     if(plus){if(!spinning)addToLot(plus.dataset.plus);return}
     var b=e.target.closest('[data-lot]');if(!b||spinning)return;
+    if(!b.classList.contains('armed')){
+      document.querySelectorAll('#lots .lx.armed').forEach(function(x){x.classList.remove('armed');x.textContent='\u00d7'});
+      b.classList.add('armed');b.textContent='?';b.title='Нажмите ещё раз — лот уберётся вместе со ставкой';
+      setTimeout(function(){if(document.body.contains(b)){b.classList.remove('armed');b.textContent='\u00d7';b.title='Убрать лот'}},3000);
+      return;
+    }
     lots=lots.filter(function(l){return l.id!==b.dataset.lot});
     resetRound();lotsChanged();
   });
@@ -2126,6 +2497,18 @@
       var v=JSON.parse(ls('kino-tw')||'null');
       if(v&&v.token){tw.token=v.token;tw.user=v.user||null}
     }catch(e){}
+    try{var s=JSON.parse(ls('kino-tw-seen')||'[]');if(Array.isArray(s))twSeenIds=s}catch(e){}
+  }
+  /* Twitch доставляет события «хотя бы раз»: при переподключении та же награда
+     может прийти повторно. Помним последние 200 и повтор пропускаем. */
+  var twSeenIds=[];
+  function twSeen(id){
+    if(!id)return false;
+    id=String(id);
+    if(twSeenIds.indexOf(id)>=0)return true;
+    twSeenIds.unshift(id);twSeenIds=twSeenIds.slice(0,200);
+    try{ls('kino-tw-seen',JSON.stringify(twSeenIds))}catch(e){}
+    return false;
   }
   function qSave(){try{ls('kino-queue',JSON.stringify(queue.slice(0,40)))}catch(e){}}
   function qLoad(){
@@ -2140,19 +2523,33 @@
       return r.json();
     });
   }
+  /* Перед уходом на вход запоминаем случайную метку. Вернувшийся токен принимаем,
+     только если метка совпала: иначе чужая ссылка с готовым токеном в адресе
+     подключила бы к аукциону чужой канал. */
+  var oauthRefused=false;
+  function oauthMark(who){
+    var st='';
+    try{var a=new Uint8Array(16);window.crypto.getRandomValues(a);for(var i=0;i<a.length;i++)st+=('0'+a[i].toString(16)).slice(-2)}
+    catch(e){st=String(Math.random()).slice(2)+Date.now().toString(36)}
+    try{ls('kino-oauth',JSON.stringify({who:who,state:st,at:Date.now()}))}catch(e){}
+    return st;
+  }
   function twLogin(){
-    try{ls('kino-oauth','tw')}catch(e){}
+    var st=oauthMark('tw');
     var url='https://id.twitch.tv/oauth2/authorize'+
       '?client_id='+encodeURIComponent(TW_CLIENT)+
       '&redirect_uri='+encodeURIComponent(siteRedirect())+
       '&response_type=token'+
       '&scope='+encodeURIComponent('channel:read:redemptions')+
-      '&force_verify=true';
+      '&force_verify=true'+
+      '&state='+encodeURIComponent(st);
     location.href=url;
   }
   function twLogout(silent){
-    try{if(tw.ws)tw.ws.close()}catch(e){}
+    var w=tw.ws,pv=tw.prev;clearTimeout(tw.rt);
     tw={token:null,user:null,ws:null,session:null,sub:null,alive:false,retry:0};
+    try{if(w)w.close()}catch(e){}
+    try{if(pv)pv.close()}catch(e){}
     try{ls('kino-tw',null)}catch(e){}
     renderConn(silent?'':'Twitch отключён');
   }
@@ -2165,57 +2562,109 @@
     location.hash.replace(/^#/,'').split('&').forEach(function(kv){
       var i=kv.indexOf('='); if(i>0)p[kv.slice(0,i)]=decodeURIComponent(kv.slice(i+1));
     });
-    var who=null;
-    try{who=ls('kino-oauth')}catch(e){}
+    var mark=null;
+    try{mark=JSON.parse(ls('kino-oauth')||'null')}catch(e){}
     try{ls('kino-oauth',null)}catch(e){}
     try{window.history.replaceState(null,'',location.pathname+location.search)}catch(e){location.hash=''}
     if(!p.access_token)return null;
-    /* если метка потерялась — узнаём по набору прав: у DA они начинаются с oauth- */
-    if(who!=='tw'&&who!=='da')who=(p.scope&&p.scope.indexOf('oauth-')>=0)?'da':'tw';
-    if(who==='da'){da.token=p.access_token;daSave();return 'da'}
+    var ok=!!(mark&&typeof mark==='object'&&(mark.who==='tw'||mark.who==='da')&&
+              mark.state&&(Date.now()-(+mark.at||0))<20*60*1000);
+    /* Twitch всегда возвращает метку; DA может её не вернуть, но если вернул — она обязана совпасть */
+    if(ok&&p.state!==undefined)ok=(p.state===mark.state);
+    if(ok&&mark.who==='tw'&&p.state===undefined)ok=false;
+    if(!ok){oauthRefused=true;return null}
+    if(mark.who==='da'){da.token=p.access_token;daSave();return 'da'}
     tw.token=p.access_token;twSave();return 'tw';
   }
+  /* Twitch требует проверять токен при запуске и раз в час: так истёкший
+     или отозванный вход виден сразу, а не когда перестанут приходить ставки. */
+  function twValidate(){
+    if(!tw.token)return Promise.resolve(false);
+    return fetch('https://id.twitch.tv/oauth2/validate',{headers:{'Authorization':'OAuth '+tw.token}})
+      .then(function(r){
+        if(r.status===401){
+          twLogout(true);renderConn('Вход в Twitch истёк — нажмите «Подключить Twitch» ещё раз');
+          return false;
+        }
+        return true;
+      }).catch(function(){return true});
+  }
+  setInterval(function(){if(tw.token)twValidate()},3600*1000);
   function twStart(){
     if(!tw.token)return Promise.resolve();
-    return twApi('/users').then(function(j){
+    return twValidate().then(function(ok){
+      if(!ok)throw {quiet:true};
+      return twApi('/users');
+    }).then(function(j){
       if(!j||!j.data||!j.data[0])throw new Error('Twitch не вернул пользователя');
       tw.user={id:j.data[0].id,name:j.data[0].display_name||j.data[0].login};
       twSave();renderConn();
       twSocket();
-    }).catch(function(e){renderConn(e.message||'Не удалось подключиться')});
+    }).catch(function(e){if(e&&e.quiet)return;renderConn((e&&e.message)||'Не удалось подключиться')});
   }
-  function twSocket(){
+  /* Соединение с EventSub. Каждое соединение знает, текущее ли оно:
+     закрытие старого никогда не запускает новое переподключение.
+     По просьбе Twitch о переезде (session_reconnect) открываем новый адрес,
+     а старое соединение держим, пока новое не поздоровается — подписки
+     переезжают сами, награды за это время не теряются. */
+  function twSocket(url){
     if(!tw.token||!tw.user)return;
     if(!window.WebSocket){renderConn('Этот браузер слишком старый для живой связи с Twitch — откройте сайт в Chrome или Firefox');return}
-    try{if(tw.ws)tw.ws.close()}catch(e){}
-    var ws=new WebSocket('wss://eventsub.wss.twitch.tv/ws');
-    tw.ws=ws;
+    var moved=!!url, cur=tw.ws;
+    clearTimeout(tw.rt);
+    if(!moved){
+      tw.ws=null;
+      try{if(cur)cur.close()}catch(e){}
+      try{if(tw.prev)tw.prev.close()}catch(e){}
+      tw.prev=null;tw.session=null;
+    }else tw.prev=cur;
+    var ws=new WebSocket(url||'wss://eventsub.wss.twitch.tv/ws');
+    tw.ws=ws;tw.last=Date.now();
     ws.onmessage=function(ev){
       var m=null;try{m=JSON.parse(ev.data)}catch(e){return}
-      var type=m&&m.metadata&&m.metadata.message_type;
-      if(type==='session_welcome'){
-        tw.session=m.payload.session.id;tw.retry=0;
-        twSubscribe();
-      }else if(type==='notification'){
-        var sub=m.metadata.subscription_type;
-        if(sub==='channel.channel_points_custom_reward_redemption.add')
+      var md=m&&m.metadata, type=md&&md.message_type;
+      if(ws===tw.ws)tw.last=Date.now();
+      if(type==='notification'){
+        if(md.subscription_type==='channel.channel_points_custom_reward_redemption.add'&&m.payload)
           onRedemption(m.payload.event);
+        return;
+      }
+      if(ws!==tw.ws)return;
+      if(type==='session_welcome'){
+        var s=(m.payload&&m.payload.session)||{};
+        tw.session=s.id;tw.retry=0;tw.keep=(+s.keepalive_timeout_seconds)||10;
+        if(moved){
+          var old=tw.prev;tw.prev=null;
+          try{if(old)old.close()}catch(e){}
+          tw.alive=true;renderConn();
+        }else twSubscribe();
       }else if(type==='session_reconnect'){
-        var u=m.payload.session.reconnect_url;
-        try{ws.close()}catch(e){}
-        tw.ws=new WebSocket(u);tw.ws.onmessage=ws.onmessage;tw.ws.onclose=ws.onclose;
+        var u=m.payload&&m.payload.session&&m.payload.session.reconnect_url;
+        if(u)twSocket(u);
       }else if(type==='revocation'){
         tw.alive=false;renderConn('Twitch отозвал доступ — подключите заново');
       }
     };
     ws.onclose=function(){
-      tw.alive=false;renderConn();
+      if(ws!==tw.ws)return;
+      tw.ws=null;tw.alive=false;renderConn();
       if(!tw.token)return;
       tw.retry=Math.min(6,tw.retry+1);
-      setTimeout(twSocket,Math.min(30000,1000*Math.pow(2,tw.retry)));
+      clearTimeout(tw.rt);
+      tw.rt=setTimeout(function(){if(!tw.ws&&tw.token)twSocket()},Math.min(30000,1000*Math.pow(2,tw.retry)));
     };
-    ws.onerror=function(){tw.alive=false;renderConn()};
+    ws.onerror=function(){if(ws===tw.ws){tw.alive=false;renderConn()}};
   }
+  /* Twitch шлёт что-нибудь не реже, чем раз в keepalive-секунд. Если тишина
+     дольше — связь умерла молча (сменилась сеть, уснул ноутбук), переподключаемся. */
+  setInterval(function(){
+    var w=tw.ws;
+    if(!w||!tw.token||!tw.session||w.readyState!==1)return;
+    if(Date.now()-(tw.last||0)>((tw.keep||10)+8)*1000){
+      tw.alive=false;renderConn('Связь с Twitch пропала — переподключаюсь…');
+      twSocket();
+    }
+  },4000);
   function twSubscribe(){
     fetch('https://api.twitch.tv/helix/eventsub/subscriptions',{
       method:'POST',
@@ -2228,7 +2677,7 @@
       })
     }).then(function(r){return r.json().then(function(j){return {ok:r.ok,status:r.status,j:j}})})
       .then(function(res){
-        if(res.ok){tw.alive=true;renderConn()}
+        if(res.ok||res.status===409){tw.alive=true;renderConn()}
         else if(res.status===403)renderConn('Twitch: у этого аккаунта нет баллов канала — нужен аккаунт стримера с партнёрством или аффилиатом');
         else renderConn('Twitch: '+((res.j&&res.j.message)||('ошибка '+res.status)));
       }).catch(function(e){renderConn('Twitch: '+(e.message||'не удалось подписаться'))});
@@ -2271,8 +2720,9 @@
   }
   /* награда за баллы потрачена */
   function onRedemption(e){
+    if(!e||twSeen(e.id))return;
     var text=(e.user_input||'').trim();
-    var cost=Math.round((+e.reward.cost||0)*rateOf('tw'));
+    var cost=Math.round((+(e.reward&&e.reward.cost)||0)*rateOf('tw'));
     var who=e.user_name||e.user_login||'\u0437\u0440\u0438\u0442\u0435\u043b\u044c';
     if(!cost)return;
     addBid(who,text,cost,(e.reward&&e.reward.title)||'');
@@ -2476,16 +2926,18 @@
   }
   function daLogin(){
     if(!DA_CLIENT){renderConn('В сайт не вписан Client ID приложения DonationAlerts');return}
-    try{ls('kino-oauth','da')}catch(e){}
+    var st=oauthMark('da');
     location.href='https://www.donationalerts.com/oauth/authorize'+
       '?client_id='+encodeURIComponent(DA_CLIENT)+
       '&redirect_uri='+encodeURIComponent(siteRedirect())+
       '&response_type=token'+
-      '&scope='+encodeURIComponent('oauth-user-show oauth-donation-subscribe');
+      '&scope='+encodeURIComponent('oauth-user-show oauth-donation-subscribe')+
+      '&state='+encodeURIComponent(st);
   }
   function daLogout(silent){
-    try{if(da.ws)da.ws.close()}catch(e){}
+    var w=da.ws;
     da={token:null,user:null,sock:null,ws:null,alive:false,retry:0,msgId:0,channel:null};
+    try{if(w)w.close()}catch(e){}
     try{ls('kino-da',null)}catch(e){}
     renderConn(silent?'':'DonationAlerts отключён');
   }
@@ -2564,6 +3016,7 @@
     };
     ws.onclose=function(){
       if(closed)return; closed=true;
+      if(da.ws!==ws)return;
       da.alive=false;renderConn();
       if(!da.token)return;
       da.retry=Math.min(6,da.retry+1);
@@ -2716,11 +3169,11 @@
   }
   $('#fmtrow').addEventListener('click',function(e){
     var b=e.target.closest('[data-fmt]');if(!b||spinning)return;
-    cfg.format=b.dataset.fmt;resetRound();
+    cfg.format=b.dataset.fmt;resetRound();lastOut=[];
     aucSave();wheelPanel();renderLots();ensurePlan();
   });
   $('#s-drop').addEventListener('change',function(){
-    cfg.dropout=this.value;resetRound();aucSave();renderLots();
+    cfg.dropout=this.value;resetRound();lastOut=[];aucSave();renderLots();
   });
   $('#s-split').addEventListener('input',function(){
     cfg.splitLevel=parseInt(this.value,10)||0;
@@ -2767,11 +3220,76 @@
     var i=SORTS.map(function(x){return x.k}).indexOf(cfg.sortMode||'sum');
     cfg.sortMode=SORTS[(i+1)%SORTS.length].k;aucSave();toolsRender();renderLots();
   });
+  var newArm=null;
   $('#t-new').addEventListener('click',function(){
     if(spinning)return;
+    var b=this;
+    if(lots.length&&!newArm){
+      b.textContent='стереть все '+lots.length+' '+plural(lots.length,'лот','лота','лотов')+'?';b.classList.add('armed');
+      newArm=setTimeout(function(){newArm=null;b.textContent='Новый аукцион';b.classList.remove('armed')},3500);
+      return;
+    }
+    clearTimeout(newArm);newArm=null;b.textContent='Новый аукцион';b.classList.remove('armed');
+    clearTimeout(pendingT);pendingT=null;pendingOut=null;
     lots=[];lastWin=null;lastResult=null;resetRound();showResult(null);
     timerReset();ui2.q='';$('#l-search').value='';lotsChanged();
   });
+  $('#winner').addEventListener('click',function(e){
+    var u=e.target.closest('[data-undo]');
+    if(!u||spinning||!lastResult||!lastResult.back)return;
+    var b=lastResult.back;lastResult.back=null;
+    if(pendingOut===b.id){clearTimeout(pendingT);pendingT=null;pendingOut=null}
+    else{
+      var k=norm(b.title),f=null,i;
+      for(i=0;i<lots.length;i++)if(lots[i].id===b.id||norm(lots[i].title)===k){f=lots[i];break}
+      if(f){if(f.id!==b.id)f.sum+=b.sum}else lots.push({id:b.id,title:b.title,sum:b.sum});
+    }
+    lastWin=b.id;u.parentNode.removeChild(u);
+    resetRound();lotsChanged();
+  });
+  /* Аукцион в два этапа: сначала лоты и ставки, потом отдельный экран с колесом */
+  /* Список лотов рядом с колесом: цвет сектора, шанс и кто ещё в игре */
+  function renderWheelList(){
+    var el=$('#pa-wlist');if(!el)return;
+    if(!lots.length){el.innerHTML='<div class="pa-wl-h"><b>Лоты</b></div><div class="pa-wl-empty">Лотов пока нет — добавьте их на экране «Лоты».</div>';return}
+    var act=activeLots(), alivePl=alivePool(), outIds=pool?outLog:lastOut;
+    var inAct={},outNo={},i;
+    act.forEach(function(l,k){inAct[l.id]=k+1});
+    outIds.forEach(function(id,k){outNo[id]=k+1});
+    var aliveSum=0;lots.forEach(function(l){if(!outNo[l.id])aliveSum+=l.sum});
+    var rows=lots.slice().sort(function(a,b){
+      var ao=outNo[a.id]||0, bo=outNo[b.id]||0;
+      if(!ao!==!bo)return ao?1:-1;
+      if(ao)return bo-ao;
+      return b.sum-a.sum||a.title.localeCompare(b.title,'ru');
+    });
+    var aliveN=lots.length-outIds.filter(function(id){return lots.some(function(l){return l.id===id})}).length;
+    var duelOn=cfg.format==='battle'&&duel&&duel.length===2&&aliveN>2;
+    el.innerHTML='<div class="pa-wl-h"><b>Лоты</b><span>'+
+      (pool&&outIds.length?'в игре '+aliveN+' из '+lots.length
+        :(!pool&&outIds.length?'итог розыгрыша'+(lastResult&&lastResult.title?' · победил «'+esc(lastResult.title)+'»':'')
+        :lots.length+' '+plural(lots.length,'лот','лота','лотов')))+'</span></div>'+
+      rows.map(function(l){
+        var on=outNo[l.id], win=(lastWin===l.id), seg=inAct[l.id];
+        var c=(!on&&seg)?lotColor(seg-1,act.length):'transparent';
+        var st=win?'победитель':on?('вылетел '+on+'-м'):(duelOn&&seg)?'в дуэли':'в игре';
+        var cls=win?' win':on?' out':(duelOn&&seg)?' duel':'';
+        var pct=on?'':(aliveSum?pctStr(l.sum/aliveSum*100)+'%':'');
+        return '<div class="pa-wl-r'+cls+'"><i style="background:'+c+'"></i>'+
+          '<span class="pa-wl-t">'+esc(l.title)+'<small>'+money(l.sum)+(pct?' · '+pct:'')+'</small></span>'+
+          '<span class="pa-wl-s">'+st+'</span></div>';
+      }).join('');
+  }
+  function paStage(w){
+    document.body.classList.toggle('pa-wheel',!!w);
+    try{ls('kino-pa-stage',w?'wheel':'lots')}catch(e){}
+    if(w)drawWheel();
+    try{window.scrollTo(0,0)}catch(e){}
+  }
+  $('#pa-go').addEventListener('click',function(){paStage(true)});
+  $('#pa-back').addEventListener('click',function(){if(!spinning)paStage(false)});
+  $('#pa-screen').addEventListener('click',function(){screenMode(true)});
+  try{if(ls('kino-pa-stage')==='wheel')document.body.classList.add('pa-wheel')}catch(e){}
   $('#tstart').addEventListener('click',timerToggle);
   $('#treset').addEventListener('click',timerReset);
   $('#tval').addEventListener('click',openTimeEdit);
@@ -2803,6 +3321,7 @@
     $('#c-tdur').value=Math.round(cfg.tDur/60);$('#c-tadd').value=cfg.tAdd;
     $('#c-tmin').value=cfg.tThreshold;$('#c-tstart').checked=!!cfg.tAutoStart;
     $('#c-fair').checked=!!cfg.showFair;
+    $('#c-keep').checked=cfg.dropWinner!==false;
     cfgToggle();
   }
   function cfgToggle(){
@@ -2833,6 +3352,7 @@
     cfg.tThreshold=Math.round(num('#c-tmin',1,1,1e9));
     cfg.tAutoStart=$('#c-tstart').checked;
     cfg.showFair=$('#c-fair').checked;
+    cfg.dropWinner=$('#c-keep').checked;
     $('#a-sum').placeholder=cfg.minBid>1?'от '+cfg.minBid:'Ставка';
     resetRound();
     if(!timer.running)timer.left=cfg.tDur;
@@ -2840,6 +3360,14 @@
   });
 
   /* --- окно проверки --- */
+  function fmtKey(r){
+    var f=(r&&r.format)||'normal';
+    return f==='normal'?'normal|':f+'|'+((r&&r.dropout)||'simulation');
+  }
+  function fmtName(r){
+    var o=document.querySelector('#v-fmt option[value="'+fmtKey(r)+'"]');
+    return o?o.textContent:'обычное колесо';
+  }
   function openVerify(){
     open('m-verify');
     if(!$('#v-seed').value)fillVerify();
@@ -2847,6 +3375,8 @@
   function fillVerify(){
     var src=revealed||history.find(function(r){return r.seed});
     if(!src)return;
+    var h=history.find(function(r){return r.seed===src.seed})||src;
+    $('#v-fmt').value=fmtKey(h);
     $('#v-seed').value=src.seed||'';
     $('#v-snap').value=src.snap||'';
     $('#v-hash').value=(src.hash||'').slice(0,16);
@@ -2860,7 +3390,7 @@
     if(parts.some(function(p){return !p.title||isNaN(p.sum)}))return Promise.reject(new Error('Состав записан неверно'));
     var next=stream(sd,snap);
     return sha256(sd+'|'+snap).then(function(h){
-      if(fmt!=='dropout'){
+      if(fmt!=='dropout'&&fmt!=='battle'){
         return next().then(function(r){
           var w=parts.map(function(l){return l.sum});
           return {hash:h,winner:parts[pickBy(parts,w,r)]};
@@ -2880,6 +3410,7 @@
     var r=history[+row.dataset.h];if(!r||!r.seed)return;
     $('#v-seed').value=r.seed;$('#v-snap').value=r.snap||'';
     $('#v-hash').value=(r.hash||'').slice(0,16);
+    $('#v-fmt').value=fmtKey(r);
     $('#v-out').textContent='';$('#v-out').className='vout';
     open('m-verify');
   });
@@ -2889,8 +3420,8 @@
     if(!CRYPTO_OK){out.className='vout bad';out.textContent='Браузер не умеет считать SHA-256 на этой странице.';return}
     var sd=$('#v-seed').value.trim(), snap=$('#v-snap').value.trim(), want=$('#v-hash').value.trim().toLowerCase();
     if(!sd||!snap){out.className='vout bad';out.textContent='Нужны зерно и состав лотов.';return}
-    var src=(revealed&&revealed.seed===sd)?{format:cfg.format,dropout:cfg.dropout}
-           :(history.find(function(r){return r.seed===sd})||{format:'normal',dropout:'simulation'});
+    var fv=String($('#v-fmt').value||'normal|').split('|');
+    var src={format:fv[0]||'normal',dropout:fv[1]||'simulation'};
     out.className='vout';out.textContent='Считаю…';
     verify(sd,snap,src.format,src.dropout).then(function(res){
       var hashOk=!want||res.hash.slice(0,want.length)===want;
@@ -2909,7 +3440,7 @@
     document.body.classList.toggle('screen',on);
     if(on&&!document.body.classList.contains('auc-view')){
       document.body.classList.add('auc-view');
-      $('#viewtoggle').textContent='Films';
+      $('#viewtoggle').textContent='Фильмы';
       renderLots();
     }
   }
@@ -2918,17 +3449,17 @@
   $('#viewtoggle').addEventListener('click',function(){
     var toAuction=!document.body.classList.contains('auc-view');
     document.body.classList.toggle('auc-view',toAuction);
-    this.textContent=toAuction?'Films':'Auction';
+    this.textContent=toAuction?'Фильмы':'Аукцион';
     if(toAuction)renderLots();
     window.scrollTo({top:0,behavior:'smooth'});
   });
 
   /* ---------- цвет сайта ---------- */
   var PRESETS=[
-    {n:'Бронза',h:38,s:40},{n:'Изумруд',h:150,s:34},{n:'Лазурь',h:205,s:40},
-    {n:'Аметист',h:285,s:32},{n:'Багрянец',h:356,s:38},{n:'Графит',h:220,s:7}
+    {n:'Змеиный',h:100,s:40},{n:'Хвоя',h:135,s:30},{n:'Олива',h:72,s:36},
+    {n:'Бирюза',h:165,s:34},{n:'Песок',h:48,s:36},{n:'Графит',h:120,s:6}
   ];
-  var theme={films:{h:38,s:40},auc:{h:38,s:40}};
+  var theme={films:{h:100,s:40},auc:{h:100,s:40}};
   var themeSaved=null, themePart='films';
 
   function applyTheme(t){
@@ -2952,7 +3483,7 @@
     $('#swatches').innerHTML=PRESETS.map(function(p){
       var on=(p.h===c.h&&p.s===c.s)?' on':'';
       return '<button type="button" class="sw'+on+'" data-h="'+p.h+'" data-s="'+p.s+'" title="'+p.n+'"'+
-        ' style="background:linear-gradient(135deg,hsl('+p.h+' '+(p.s*1.7)+'% 62%),hsl('+p.h+' '+(p.s*.6)+'% 14%))"></button>';
+        ' style="background:radial-gradient(circle at 35% 35%,hsl('+(p.h-4)+' '+(p.s*1.1)+'% 72%),hsl('+(p.h+33)+' '+(p.s*.6)+'% 22%))"></button>';
     }).join('');
   }
   function syncTheme(){
@@ -2995,10 +3526,10 @@
   });
   $('#t-save').addEventListener('click',function(){
     var btn=this;btn.disabled=true;$('#t-err').textContent='';
-    ls('kino-theme',JSON.stringify(theme));
+    ls('kino-theme2',JSON.stringify(theme));
     if(!REMOTE){themeSaved=clone(theme);close('m-theme');btn.disabled=false;return}
     fresh().then(function(){
-      return api('/rest/v1/settings',{method:'POST',body:{key:'theme',value:JSON.stringify(theme)},
+      return api('/rest/v1/settings',{method:'POST',body:{key:'theme2',value:JSON.stringify(theme)},
         prefer:'resolution=merge-duplicates,return=minimal'});
     }).then(function(){
       themeSaved=clone(theme);close('m-theme');
@@ -3009,10 +3540,10 @@
     }).then(function(){btn.disabled=false});
   });
   function loadTheme(){
-    var local=null;try{local=normTheme(JSON.parse(ls('kino-theme')||'null'))}catch(e){}
+    var local=null;try{local=normTheme(JSON.parse(ls('kino-theme2')||'null'))}catch(e){}
     if(local){theme=local;applyTheme(theme)}
     if(!REMOTE)return Promise.resolve();
-    return api('/rest/v1/settings?key=eq.theme&select=value').then(function(rows){
+    return api('/rest/v1/settings?key=eq.theme2&select=value').then(function(rows){
       if(rows&&rows[0]&&rows[0].value){
         var t=normTheme(JSON.parse(rows[0].value));
         if(t){theme=t;themeSaved=clone(t);applyTheme(theme)}
@@ -3054,6 +3585,7 @@
 
   /* ---------- старт ---------- */
   $('#f-date').value=today();
+  loadPosters();
   var saved=null;try{saved=JSON.parse(ls('kino-session')||'null')}catch(e){}
   var boot=(REMOTE&&saved&&saved.r)
     ? auth('refresh_token',{refresh_token:saved.r}).then(function(s){me={email:saved.e};setSession(s)}).catch(function(){ls('kino-session',null)})
@@ -3063,11 +3595,11 @@
   try{
     aucLoad();migrateRates();qLoad();twLoad();daLoad();ratesLoad();
     var justLoggedIn=catchOAuth();
-    renderConn();renderQueue();
+    renderConn(oauthRefused?'Вход не принят: подключайте Twitch и DonationAlerts кнопками на этой странице.':'');renderQueue();
     if(tw.token)twStart();
     if(da.token){daStart();ratesRefresh()}
     if(justLoggedIn&&!document.body.classList.contains('auc-view')){
-      document.body.classList.add('auc-view');$('#viewtoggle').textContent='Films';
+      document.body.classList.add('auc-view');$('#viewtoggle').textContent='Фильмы';
     }
     if(cfg.minBid>1)$('#a-sum').placeholder='от '+cfg.minBid;
     toolsRender();wheelPanel();renderTimer();renderLots();showResult(lastResult,false);
