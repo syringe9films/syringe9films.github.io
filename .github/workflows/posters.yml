@@ -36,6 +36,7 @@ jobs:
 
           Ручная правка: posters/overrides.json
             {"<id фильма>": "Точное название статьи в русской Википедии"}
+            {"<id фильма>": "en:Exact English Wikipedia title"}  — если статьи на русском нет
             {"<id фильма>": "skip"}  — не показывать обложку у этого фильма
           """
           import hashlib, io, json, os, re, time, urllib.parse, urllib.request
@@ -102,7 +103,8 @@ jobs:
               title = p.get('title') or ''
               desc = (p.get('description') or '').lower()
               intro = (p.get('extract') or '').lower()[:900]
-              if 'значения' in title.lower() or title.lower().startswith('список'):
+              # «Список фильмов…» отбрасываем, но «Список Шиндлера» — это фильм
+              if 'значения' in title.lower() or (title.lower().startswith('список') and not FILM.search(desc)):
                   return False, -99
               film_desc = bool(FILM.search(desc))
               # человек или книга определяются по короткому описанию: во вступлении о режиссёре
@@ -207,8 +209,37 @@ jobs:
                   print('база недоступна (%s), беру films.json' % e)
               return json.load(open('films.json', encoding='utf-8'))
 
+          def en_page(title):
+              r = api('en.wikipedia.org', action='query', titles=title, redirects='1', prop='pageimages',
+                      piprop='thumbnail|original', pithumbsize='500', pilicense='any')
+              ps = [p for p in (r.get('query') or {}).get('pages', []) if not p.get('missing') and 'pageid' in p]
+              return ps[0] if ps else None
+
+          def fetch_en(f, index, override):
+              fid, old = f['id'], index.get(f['id'])
+              p = en_page(override[3:])
+              if not p:
+                  print('ПРАВКА НЕ НАЙДЕНА %-32s → «%s»' % (f['title'], override)); return False
+              src = 'en:' + p['title']
+              if old and old.get('src') == src and os.path.exists(os.path.join(OUT, fid + '.jpg')):
+                  old['m'] = MATCHER
+                  return True
+              last = None
+              for u in image_urls(p):
+                  try:
+                      w, h, hsh = save_jpeg(get(u, binary=True), os.path.join(OUT, fid + '.jpg'))
+                      index[fid] = {'w': w, 'h': h, 'src': src, 'h8': hsh, 'm': MATCHER}
+                      print('%s %-40s ← %s' % ('ЗАМЕНЕНА' if old else 'ок      ', f['title'], src))
+                      return True
+                  except Exception as e:
+                      last = e
+              print('без картинки %-34s → %s (%s)' % (f['title'], src, last or 'у статьи нет картинки'))
+              return True if old else False
+
           def fetch_one(f, index, override):
               fid = f['id']
+              if override and override.startswith('en:'):
+                  return fetch_en(f, index, override)
               if override:
                   ps = pages_by_titles([override])
                   p = ps[0] if ps else None
@@ -273,7 +304,8 @@ jobs:
                           del index[fid]
                       continue
                   settled = old and (old.get('m') or 0) >= 2 and os.path.exists(os.path.join(OUT, fid + '.jpg'))
-                  if settled and not (ov and old.get('src') != 'ru:' + ov):
+                  want = (ov if ov.startswith('en:') else 'ru:' + ov) if ov else None
+                  if settled and not (ov and old.get('src') != want):
                       continue
                   # без обложки пробуем не чаще раза в сутки, чтобы не дёргать Википедию каждые полчаса
                   tried = (index.get('_tried') or {}).get(fid, 0)
