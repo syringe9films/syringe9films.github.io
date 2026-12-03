@@ -550,7 +550,23 @@
   body.auc-view .wrap{max-width:1640px}
   body.auc-view .banner{background:var(--pa-row);border-color:var(--line2)}
   #auction{padding-top:18px}
-  #auction .auc{grid-template-columns:minmax(0,1fr) minmax(400px,560px);gap:36px}
+  /* два этапа: сначала лоты и ставки, потом отдельный экран с колесом */
+  .pa-lots{display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,400px);gap:36px;align-items:start}
+  .pa-right{position:sticky;top:14px;min-width:0}
+  .pa-spin{display:none}
+  body.pa-wheel .pa-lots{display:none}
+  body.pa-wheel .pa-spin{display:block}
+  #pa-go{width:100%;height:58px;margin:4px 0 18px;display:flex;align-items:center;justify-content:center;gap:10px;
+    font:800 22px/1 var(--cond);letter-spacing:.08em;text-transform:uppercase;border-radius:6px}
+  #pa-go svg{transition:transform .2s}
+  #pa-go:hover svg{transform:translateX(4px)}
+  .pa-spinhead{display:flex;align-items:center;gap:16px;margin-bottom:10px}
+  .pa-back{border-radius:4px}
+  .pa-spinsum{font:800 17px/1 var(--cond);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+  .pa-spingrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(340px,440px);gap:40px;align-items:center}
+  .pa-spinside{min-width:0}
+  #auction .pa-spinside .winner{margin:0 0 14px;text-align:left}
+  #auction .pa-spinside .winner .wn{font-size:54px}
   #auction input,#auction select{background-color:transparent;border-color:var(--line2);border-radius:4px}
   #auction input:focus,#auction select:focus{border-color:var(--sage)}
   #auction .btn{border-radius:4px}
@@ -624,7 +640,7 @@
   #auction .pa-new.armed{background:var(--warn);border-color:var(--warn);color:#1b0c07}
 
   /* таймер — крупно справа сверху */
-  #auction .wheelcol .tbar{display:flex;flex-direction:column;align-items:center;gap:10px;padding:0 0 14px;margin:0;border:0}
+  #auction .tbar{display:flex;flex-direction:column;align-items:center;gap:10px;padding:0 0 14px;margin:0;border:0}
   #auction .tval{min-width:0;font:800 104px/.88 var(--cond);letter-spacing:.02em;color:#fff;text-align:center;font-variant-numeric:tabular-nums}
   #auction .tval:hover{color:var(--sage2)}
   #auction .tval.low{color:var(--sticker)}
@@ -635,7 +651,7 @@
   #auction .tquick .chip{border-radius:4px}
 
   /* колесо */
-  #auction .wheelwrap{width:100%;max-width:max(300px,min(100%,calc(100vh - 470px)));margin:0 auto;padding-top:10px}
+  #auction .wheelwrap{width:100%;max-width:max(300px,min(100%,calc(100vh - 270px)));margin:0 auto;padding-top:10px}
   #auction .wheelwrap svg{filter:drop-shadow(0 18px 30px rgba(0,0,0,.55))}
   #auction .gloss{display:none}
   #auction .needle{background:#ececec}
@@ -649,17 +665,20 @@
   #auction .chip.sq{border-radius:4px}
 
   /* режим стрима */
-  body.screen .pa-top,body.screen .pa-bar{display:none!important}
-  body.screen .wrap{justify-content:flex-start}
-  body.screen #auction .wheelwrap{max-width:min(54vh,900px)}
-  body.screen #auction .tval{font-size:clamp(48px,9vh,130px)}
-  body.screen #auction .wheelcol .tbar{padding-bottom:1vh}
-  body.screen #auction .winner{margin-top:1vh}
+  body.screen .pa-top,body.screen .pa-bar,body.screen #pa-go,body.screen .pa-spinhead{display:none!important}
+  body.screen .pa-lots{grid-template-columns:minmax(0,1fr) minmax(0,38%);align-items:center}
+  body.screen .pa-right{position:static}
+  body.screen #auction .tval{font-size:clamp(64px,16vh,220px)}
+  body.screen #auction .wheelwrap{max-width:min(84vh,1100px)}
+  body.screen .pa-spingrid{grid-template-columns:minmax(0,1fr) minmax(0,34%)}
+  body.screen #auction .pa-spinside .winner .wn{font-size:clamp(46px,7vh,100px)}
   body.screen #auction .lots{max-height:84vh}
 
   @media (max-width:1060px){
-    #auction .auc{grid-template-columns:minmax(0,1fr)}
-    #auction .wheelcol{max-width:520px}
+    .pa-lots,.pa-spingrid{grid-template-columns:minmax(0,1fr)}
+    .pa-right{position:static;order:-1;max-width:520px;width:100%;margin:0 auto}
+    #auction .wheelcol{max-width:560px;width:100%;margin:0 auto}
+    #auction .pa-spinside .winner{text-align:center}
   }
   @media (max-width:860px){
     #auction .pa-top .aucform{flex-wrap:wrap}
@@ -694,7 +713,7 @@
   <div class="banner" id="banner"></div>
 
   <div id="auction">
-    <div class="auc">
+    <div class="pa-lots" id="pa-lots">
       <div class="aucside">
         <div class="pa-top">
           <form class="aucform" id="aucform" autocomplete="off">
@@ -715,11 +734,37 @@
             <button class="pa-b" id="auc-paste" type="button" title="Вставить список лотов целиком"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12"></path><path d="M3.5 6h.01M3.5 12h.01M3.5 18h.01"></path></svg>Вставить списком</button>
             <button class="pa-b sq" id="t-pct" type="button" title="Показывать проценты или суммы">%</button>
             <button class="pa-b" id="t-sort" type="button" title="Порядок списка">по ставке</button>
+            <button class="pa-b" id="pa-screen" type="button" title="Показать лоты и таймер крупно — для эфира">Режим стрима</button>
           </div>
           <span class="aucsum" id="aucsum"></span>
           <button class="btn pa-new" id="t-new" type="button" title="Очистить и начать новый аукцион">Новый аукцион</button>
         </div>
-
+      </div>
+      <aside class="pa-right">
+        <div class="tbar">
+          <button class="tval" id="tval" type="button" title="Нажмите, чтобы задать время">10:00</button>
+          <input id="tedit" type="text" inputmode="numeric" hidden placeholder="10:00" aria-label="Время таймера">
+          <div class="tctl">
+            <button class="btn" id="tstart" type="button">Старт</button>
+            <button class="btn ghost" id="treset" type="button">Сброс</button>
+            <b class="tstate" id="tstate"></b>
+          </div>
+          <span class="tright">
+            <span class="tquick">
+              <button class="chip" data-add="-600" type="button" title="Убавить 10 минут">&#8722;10</button>
+              <button class="chip" data-add="-300" type="button" title="Убавить 5 минут">&#8722;5</button>
+              <button class="chip" data-add="-60" type="button" title="Убавить минуту">&#8722;1</button>
+              <button class="chip" data-add="60" type="button" title="Добавить минуту">+1</button>
+              <button class="chip" data-add="300" type="button" title="Добавить 5 минут">+5</button>
+              <button class="chip" data-add="600" type="button" title="Добавить 10 минут">+10</button>
+            </span>
+            <label class="chip toggle" title="Каждая новая ставка продлевает таймер">
+              <input type="checkbox" id="tauto"> ставка даёт
+              <input type="text" id="taddq" inputmode="numeric" class="mini" aria-label="Секунд за ставку"> сек
+            </label>
+          </span>
+        </div>
+        <button class="btn" id="pa-go" type="button">Запустить колесо<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></button>
         <div class="box conn" id="connbox">
           <div class="connhead">
             <span class="bxh2">Подключения</span>
@@ -745,76 +790,62 @@
           </div>
           <div class="connnote" id="connnote"></div>
         </div>
-        <div class="fair" id="fair"></div>
-        <div class="hist2" id="aucHistory"></div>
+      </aside>
+    </div>
+    <div class="pa-spin" id="pa-spin">
+      <div class="pa-spinhead">
+        <button class="pa-b pa-back" id="pa-back" type="button"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"></path></svg>Лоты</button>
+        <span class="pa-spinsum" id="pa-spinsum"></span>
       </div>
-
-      <div class="wheelcol">
-        <div class="tbar">
-          <button class="tval" id="tval" type="button" title="Нажмите, чтобы задать время">10:00</button>
-          <input id="tedit" type="text" inputmode="numeric" hidden placeholder="10:00" aria-label="Время таймера">
-          <div class="tctl">
-            <button class="btn" id="tstart" type="button">Старт</button>
-            <button class="btn ghost" id="treset" type="button">Сброс</button>
-            <b class="tstate" id="tstate"></b>
+      <div class="pa-spingrid">
+        <div class="wheelcol">
+          <div class="wheelwrap">
+            <div class="needle"></div>
+            <div class="stage">
+              <svg viewBox="0 0 300 300" aria-hidden="true">
+                <circle cx="150" cy="150" r="149" fill="#2a2a2a"></circle>
+                <g id="wheel"></g>
+                <circle cx="150" cy="150" r="30" fill="#1c1c1c" stroke="#3d3d3d" stroke-width="1.5"></circle>
+                <circle cx="150" cy="150" r="6" fill="#90caf9"></circle>
+              </svg>
+              <div class="gloss"></div>
+            </div>
+            <div class="wempty" id="wempty">Добавьте лот —<br>он станет сектором колеса</div>
           </div>
-          <span class="tright">
-            <span class="tquick">
-              <button class="chip" data-add="-600" type="button" title="Убавить 10 минут">&#8722;10</button>
-              <button class="chip" data-add="-300" type="button" title="Убавить 5 минут">&#8722;5</button>
-              <button class="chip" data-add="-60" type="button" title="Убавить минуту">&#8722;1</button>
-              <button class="chip" data-add="60" type="button" title="Добавить минуту">+1</button>
-              <button class="chip" data-add="300" type="button" title="Добавить 5 минут">+5</button>
-              <button class="chip" data-add="600" type="button" title="Добавить 10 минут">+10</button>
-            </span>
-            <label class="chip toggle" title="Каждая новая ставка продлевает таймер">
-              <input type="checkbox" id="tauto"> ставка даёт
-              <input type="text" id="taddq" inputmode="numeric" class="mini" aria-label="Секунд за ставку"> сек
-            </label>
-          </span>
+          <div class="wnote" id="wheelnote"></div>
         </div>
-        <div class="wheelwrap">
-          <div class="needle"></div>
-          <div class="stage">
-            <svg viewBox="0 0 300 300" aria-hidden="true">
-              <circle cx="150" cy="150" r="149" fill="#2a2a2a"></circle>
-              <g id="wheel"></g>
-              <circle cx="150" cy="150" r="30" fill="#1c1c1c" stroke="#3d3d3d" stroke-width="1.5"></circle>
-              <circle cx="150" cy="150" r="6" fill="#90caf9"></circle>
-            </svg>
-            <div class="gloss"></div>
+        <div class="pa-spinside">
+          <div class="winner" id="winner"></div>
+          <div class="box">
+            <div class="spinrow">
+              <button class="btn" id="spin" type="button">Крутить</button>
+              <label class="dur"><span>Время</span>
+                <input id="s-dur" type="text" inputmode="decimal" aria-label="Время вращения, секунд"><em>сек</em>
+              </label>
+              <button class="chip sq" id="s-rnd" type="button" title="Случайное время вращения" aria-label="Случайное время вращения"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3.5"></rect><circle cx="9" cy="9" r="1.3" fill="currentColor" stroke="none"></circle><circle cx="15" cy="9" r="1.3" fill="currentColor" stroke="none"></circle><circle cx="9" cy="15" r="1.3" fill="currentColor" stroke="none"></circle><circle cx="15" cy="15" r="1.3" fill="currentColor" stroke="none"></circle><circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none"></circle></svg></button>
+              <button class="chip sq" id="s-snd" type="button" title="Звук при остановке" aria-label="Звук при остановке"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18V6L7.5 9.5H4z"></path><path d="M15.5 9a4.2 4.2 0 0 1 0 6"></path><path d="M18 6.5a8 8 0 0 1 0 11"></path></svg></button>
+            </div>
+            <div class="fmtrow" id="fmtrow">
+              <button class="fmt on" data-fmt="normal" type="button">Обычное</button>
+              <button class="fmt" data-fmt="dropout" type="button">Выбывание</button>
+              <button class="fmt" data-fmt="battle" type="button">Батл рояль</button>
+            </div>
+            <div class="setrow" id="droprow" hidden>
+              <span class="sl">Тип выбывания</span>
+              <select id="s-drop">
+                <option value="simulation">Симуляция</option>
+                <option value="classic">Классическое</option>
+              </select>
+            </div>
+            <div class="setrow">
+              <span class="sl">Разделение</span>
+              <input id="s-split" type="range" min="0" max="10" step="1" aria-label="Разделение крупных лотов">
+              <span class="sv" id="s-splitv">выкл</span>
+            </div>
+            <div class="aucacts"><button class="btn ghost" id="screen-on" type="button">Режим стрима</button></div>
           </div>
-          <div class="wempty" id="wempty">Добавьте лот —<br>он станет сектором колеса</div>
-        </div>
-        <div class="wnote" id="wheelnote"></div>
-        <div class="winner" id="winner"></div>
-        <div class="box">
-          <div class="spinrow">
-            <button class="btn" id="spin" type="button">Крутить</button>
-            <label class="dur"><span>Время</span>
-              <input id="s-dur" type="text" inputmode="decimal" aria-label="Время вращения, секунд"><em>сек</em>
-            </label>
-            <button class="chip sq" id="s-rnd" type="button" title="Случайное время вращения" aria-label="Случайное время вращения"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3.5"></rect><circle cx="9" cy="9" r="1.3" fill="currentColor" stroke="none"></circle><circle cx="15" cy="9" r="1.3" fill="currentColor" stroke="none"></circle><circle cx="9" cy="15" r="1.3" fill="currentColor" stroke="none"></circle><circle cx="15" cy="15" r="1.3" fill="currentColor" stroke="none"></circle><circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none"></circle></svg></button>
-            <button class="chip sq" id="s-snd" type="button" title="Звук при остановке" aria-label="Звук при остановке"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18V6L7.5 9.5H4z"></path><path d="M15.5 9a4.2 4.2 0 0 1 0 6"></path><path d="M18 6.5a8 8 0 0 1 0 11"></path></svg></button>
-          </div>
-          <div class="fmtrow" id="fmtrow">
-            <button class="fmt on" data-fmt="normal" type="button">Обычное</button>
-            <button class="fmt" data-fmt="dropout" type="button">Выбывание</button>
-            <button class="fmt" data-fmt="battle" type="button">Батл рояль</button>
-          </div>
-          <div class="setrow" id="droprow" hidden>
-            <span class="sl">Тип выбывания</span>
-            <select id="s-drop">
-              <option value="simulation">Симуляция</option>
-              <option value="classic">Классическое</option>
-            </select>
-          </div>
-          <div class="setrow">
-            <span class="sl">Разделение</span>
-            <input id="s-split" type="range" min="0" max="10" step="1" aria-label="Разделение крупных лотов">
-            <span class="sv" id="s-splitv">выкл</span>
-          </div>
-          <div class="aucacts"><button class="btn ghost" id="screen-on" type="button">Режим стрима</button></div>
+          <div class="fair" id="fair"></div>
+          <div class="hist2" id="aucHistory"></div>
         </div>
       </div>
     </div>
@@ -1905,6 +1936,7 @@
       if(bEl)bEl.classList.add('bump');
     }
     drawWheel();
+    var pss=$('#pa-spinsum');if(pss)pss.textContent=$('#aucsum').textContent;
     $('#wheelnote').textContent=cfg.format==='normal'
       ? ''
       : 'Сектор показывает шанс вылететь: чем меньше ставка, тем больше сектор';
@@ -3179,6 +3211,17 @@
     lastWin=b.id;u.parentNode.removeChild(u);
     resetRound();lotsChanged();
   });
+  /* Аукцион в два этапа: сначала лоты и ставки, потом отдельный экран с колесом */
+  function paStage(w){
+    document.body.classList.toggle('pa-wheel',!!w);
+    try{ls('kino-pa-stage',w?'wheel':'lots')}catch(e){}
+    if(w)drawWheel();
+    try{window.scrollTo(0,0)}catch(e){}
+  }
+  $('#pa-go').addEventListener('click',function(){paStage(true)});
+  $('#pa-back').addEventListener('click',function(){if(!spinning)paStage(false)});
+  $('#pa-screen').addEventListener('click',function(){screenMode(true)});
+  try{if(ls('kino-pa-stage')==='wheel')document.body.classList.add('pa-wheel')}catch(e){}
   $('#tstart').addEventListener('click',timerToggle);
   $('#treset').addEventListener('click',timerReset);
   $('#tval').addEventListener('click',openTimeEdit);
