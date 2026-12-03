@@ -536,6 +536,143 @@
     .sheet{margin:16px auto;padding:18px}
   }
   @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+  /* ===== Аукцион в стиле Pointauc: серые панели, голубой акцент, строки лотов.
+     Шрифты — наши: узкий Sofia для названий и сумм, рукописный Caveat для ввода лота. */
+  body.auc-view{
+    --bg:#1b1b1b;--bg2:#242424;--bg3:#2c2c2c;--rail:#1f1f1f;--rail2:#3a3a3a;
+    --line:#2f2f2f;--line2:#474747;
+    --ink:#ececec;--muted:#a8a8a8;--dim:#828282;
+    --sage:#90caf9;--sage2:#bbdefb;--onsage:#0b1a26;--t1:#64b5f6;
+    --pa-row:#262626;--pa-row2:#2f2f2f;--pa-soft:rgba(144,202,249,.08);--pa-edge:rgba(144,202,249,.5);
+  }
+  body.auc-view #pagetitle{color:hsl(calc(var(--h) - 4) calc(var(--s) * 1.05) 69%)}
+  body.auc-view .wrap{max-width:1640px}
+  body.auc-view .banner{background:var(--pa-row);border-color:var(--line2)}
+  #auction{padding-top:18px}
+  #auction .auc{grid-template-columns:minmax(0,1fr) minmax(400px,560px);gap:36px}
+  #auction input,#auction select{background-color:transparent;border-color:var(--line2);border-radius:4px}
+  #auction input:focus,#auction select:focus{border-color:var(--sage)}
+  #auction .btn{border-radius:4px}
+  #auction .btn.ghost{border-color:var(--pa-edge);color:var(--sage)}
+  #auction .btn.ghost:hover{background:var(--pa-soft);border-color:var(--sage);color:var(--sage2)}
+  #auction .chip{border-color:var(--line2)}
+  #auction .chip:hover{border-color:var(--sage)}
+  #auction .box,#auction .fair{background:var(--pa-row);border:1px solid var(--line);border-radius:8px}
+
+  /* верхняя строка: новый лот и поиск */
+  .pa-top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-bottom:12px}
+  #auction .pa-top .aucform{flex:1 1 430px;min-width:0;flex-wrap:nowrap;gap:10px;margin:0}
+  #auction #a-title{flex:1 1 140px;width:140px;min-width:0;height:48px;padding:0 14px;border:1px solid var(--line2);border-radius:4px;background:transparent;
+    color:var(--ink);font:700 25px/1 var(--marker);transform:none;box-shadow:none}
+  #auction #a-title::placeholder{color:var(--dim)}
+  #auction #a-title:focus{border-color:var(--sage);box-shadow:0 0 0 1px var(--sage)}
+  #auction #a-sum{flex:none;width:92px;height:48px;font:800 22px/1 var(--cond)}
+  #auction .aucform .btn{flex:none;height:48px;display:inline-flex;align-items:center;gap:8px;padding:0 18px;font-size:15px;white-space:nowrap}
+  .pa-search{flex:0 1 230px;min-width:170px;display:flex;align-items:center;gap:10px;height:48px;padding:0 14px;border-radius:4px;
+    background:#2a2a2a;border:1px solid transparent;color:var(--muted);cursor:text}
+  .pa-search:focus-within{border-color:var(--sage)}
+  #auction #l-search{flex:1;min-width:0;max-width:none;height:100%;padding:0;border:0;border-radius:0;background:transparent;font-size:15px}
+
+  /* лоты — строки как в Pointauc: номер, название, ставка, плюс, докинуть, корзина */
+  #auction .lots{max-height:calc(100vh - 300px);min-height:110px;padding:0 4px 0 0}
+  #auction .lot{grid-template-columns:28px minmax(0,1fr) 116px 40px 96px 40px;gap:8px;min-height:56px;margin-bottom:6px;
+    padding:8px 10px 10px 12px;border-radius:6px;border:1px solid transparent;background:var(--pa-row);box-shadow:none}
+  #auction .lot .lnum{order:1}#auction .lot .lt{order:2}#auction .lot .lsum{order:3}
+  #auction .lot .lplus{order:4}#auction .lot .ladd{order:5}#auction .lot .lx{order:6}
+  #auction .lot:hover{background:var(--pa-row2)}
+  #auction .lot.win{border-color:var(--sage);background:var(--pa-soft);box-shadow:none}
+  #auction .lot.bump{animation:paBump 1.6s ease-out}
+  @keyframes paBump{from{background:rgba(144,202,249,.28)}to{background:var(--pa-row)}}
+  #auction .lnum{width:24px;height:24px;border-radius:4px;font:800 13px/1 var(--cond)}
+  #auction .lot .lt{color:var(--ink)}
+  #auction .lot .lt small{color:var(--dim)}
+  #auction .lsum{border:1px solid transparent;background:transparent;color:var(--ink);font:800 22px/1 var(--cond)}
+  #auction .lsum:hover{border-color:var(--line2)}
+  #auction .lsum:focus{border-color:var(--sage);box-shadow:none}
+  #auction .ladd{border:1px solid var(--line2);background:transparent;color:var(--ink);text-align:center}
+  #auction .ladd::placeholder{color:var(--dim)}
+  #auction .lot .icon{border:0;border-radius:50%;background-color:transparent;color:var(--muted)}
+  #auction .lot .icon:hover{background-color:rgba(255,255,255,.08);color:var(--ink)}
+  #auction .lot .lplus{font-size:24px;font-weight:400}
+  #auction .lot .lx{opacity:1;font-size:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' fill='none' stroke='%23a8a8a8' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7h16M10 11v6M14 11v6M5.5 7l1 12a2 2 0 0 0 2 1.8h7a2 2 0 0 0 2-1.8l1-12M9 7V4.8A.8.8 0 0 1 9.8 4h4.4a.8.8 0 0 1 .8.8V7'/%3E%3C/svg%3E") center/19px no-repeat}
+  #auction .lot .lx.armed{font-size:17px;font-weight:800;background-image:none;color:var(--warn);box-shadow:inset 0 0 0 1px var(--warn)}
+  #auction .lot::after{left:12px;bottom:3px;opacity:.6}
+  #auction .lot.out{opacity:.35}
+  #auction .aucempty{padding:30px 6px;color:var(--muted)}
+
+  /* заявки зрителей */
+  #auction .qh{color:var(--ink)}
+  #auction .qrow{transform:none!important;border-radius:6px;border-left:3px solid var(--sage);background:var(--pa-row);color:var(--ink);box-shadow:none}
+  #auction .qwho{color:var(--muted)}
+  #auction .qsum{color:var(--sage)}
+  #auction .qacts .chip{border-color:var(--line2);color:var(--ink)}
+  #auction .qacts .chip.ok{background:var(--sage);border-color:var(--sage);color:var(--onsage)}
+
+  /* нижняя панель */
+  .pa-bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin:8px 0 18px;padding-top:12px;border-top:1px solid var(--line)}
+  .pa-grp{display:flex;flex-wrap:wrap}
+  .pa-b{position:relative;display:inline-flex;align-items:center;gap:7px;height:38px;padding:0 14px;margin-left:-1px;
+    border:1px solid var(--pa-edge);background:transparent;color:var(--sage);font:600 14px/1 var(--sans);cursor:pointer;white-space:nowrap}
+  .pa-grp .pa-b:first-child{margin-left:0;border-radius:4px 0 0 4px}
+  .pa-grp .pa-b:last-child{border-radius:0 4px 4px 0}
+  .pa-b:hover{z-index:1;border-color:var(--sage);background:var(--pa-soft)}
+  .pa-b.on{background:rgba(144,202,249,.16)}
+  .pa-b.sq{min-width:46px;justify-content:center;font:800 18px/1 var(--cond)}
+  #auction .pa-bar .aucsum{margin-left:auto}
+  #auction .pa-new{height:38px;padding:0 18px;font-size:14px}
+  #auction .pa-new.armed{background:var(--warn);border-color:var(--warn);color:#1b0c07}
+
+  /* таймер — крупно справа сверху */
+  #auction .wheelcol .tbar{display:flex;flex-direction:column;align-items:center;gap:10px;padding:0 0 14px;margin:0;border:0}
+  #auction .tval{min-width:0;font:800 104px/.88 var(--cond);letter-spacing:.02em;color:#fff;text-align:center;font-variant-numeric:tabular-nums}
+  #auction .tval:hover{color:var(--sage2)}
+  #auction .tval.low{color:var(--sticker)}
+  #auction .tval.done{color:var(--warn)}
+  #auction #tedit{width:220px;text-align:center;font:800 64px/1 var(--cond)}
+  .tctl{display:flex;align-items:center;gap:10px}
+  #auction .tright{margin:0;justify-content:center}
+  #auction .tquick .chip{border-radius:4px}
+
+  /* колесо */
+  #auction .wheelwrap{width:100%;max-width:max(300px,min(100%,calc(100vh - 470px)));margin:0 auto;padding-top:10px}
+  #auction .wheelwrap svg{filter:drop-shadow(0 18px 30px rgba(0,0,0,.55))}
+  #auction .gloss{display:none}
+  #auction .needle{background:#ececec}
+  #auction .wempty{color:var(--muted)}
+  #auction .winner .wl{color:var(--muted)}
+  #auction .winner .wn{color:var(--sage2)}
+  #auction #spin{border-radius:6px}
+  #auction .fmtrow{padding:3px;border:1px solid var(--line2);border-radius:6px;background:transparent}
+  #auction .fmt{border-radius:4px}
+  #auction .dur{border-color:var(--line2);border-radius:4px;background:transparent}
+  #auction .chip.sq{border-radius:4px}
+
+  /* режим стрима */
+  body.screen .pa-top,body.screen .pa-bar{display:none!important}
+  body.screen .wrap{justify-content:flex-start}
+  body.screen #auction .wheelwrap{max-width:min(54vh,900px)}
+  body.screen #auction .tval{font-size:clamp(48px,9vh,130px)}
+  body.screen #auction .wheelcol .tbar{padding-bottom:1vh}
+  body.screen #auction .winner{margin-top:1vh}
+  body.screen #auction .lots{max-height:84vh}
+
+  @media (max-width:1060px){
+    #auction .auc{grid-template-columns:minmax(0,1fr)}
+    #auction .wheelcol{max-width:520px}
+  }
+  @media (max-width:860px){
+    #auction .pa-top .aucform{flex-wrap:wrap}
+    #auction #a-title{flex-basis:100%;width:100%}
+    #auction #a-sum{flex:1 1 auto;width:auto}
+    .pa-search{flex:1 1 100%}
+    #auction .lots{max-height:none}
+    #auction .lot{grid-template-columns:22px minmax(0,1fr) 72px 32px 46px 30px;gap:5px;padding:7px 6px 9px 8px}
+    #auction .lot .icon{width:32px;height:36px}
+    #auction .tval{font-size:76px}
+    #auction .pa-bar .aucsum{flex:1 1 100%;order:-1;margin:0}
+    .pa-b{padding:0 11px}
+  }
 </style>
 
 <body>
@@ -545,11 +682,11 @@
   <header class="head">
     <div class="brand">
       <h1 id="pagetitle">Syringe9</h1>
-      <span class="sub"><span class="for-films">фильмы на болванках</span><span class="for-auc">аукцион</span></span>
+      <span class="sub"><span class="for-films">оценка фильмов</span><span class="for-auc">аукцион фильмов</span></span>
       <button class="navbtn" id="viewtoggle" type="button">Аукцион</button>
     </div>
     <div class="stats">
-      <div class="stat"><b id="s-count">—</b>дисков</div>
+      <div class="stat"><b id="s-count">—</b>фильмов</div>
       <div class="stat"><b id="s-avg">—</b>средняя</div>
       <div class="stat top"><b id="s-top">—</b>с оценкой 8+</div>
     </div>
@@ -559,48 +696,28 @@
   <div id="auction">
     <div class="auc">
       <div class="aucside">
-        <div class="tbar">
-          <button class="tval" id="tval" type="button" title="Нажмите, чтобы задать время">10:00</button>
-          <input id="tedit" type="text" inputmode="numeric" hidden placeholder="10:00" aria-label="Время таймера">
-          <button class="btn" id="tstart" type="button">Старт</button>
-          <button class="btn ghost" id="treset" type="button">Сброс</button>
-          <b class="tstate" id="tstate"></b>
-          <span class="tright">
-            <span class="tquick">
-              <button class="chip" data-add="-600" type="button" title="Убавить 10 минут">&#8722;10</button>
-              <button class="chip" data-add="-300" type="button" title="Убавить 5 минут">&#8722;5</button>
-              <button class="chip" data-add="-60" type="button" title="Убавить минуту">&#8722;1</button>
-              <button class="chip" data-add="60" type="button" title="Добавить минуту">+1</button>
-              <button class="chip" data-add="300" type="button" title="Добавить 5 минут">+5</button>
-              <button class="chip" data-add="600" type="button" title="Добавить 10 минут">+10</button>
-            </span>
-            <label class="chip toggle" title="Каждая новая ставка продлевает таймер">
-              <input type="checkbox" id="tauto"> ставка даёт
-              <input type="text" id="taddq" inputmode="numeric" class="mini" aria-label="Секунд за ставку"> сек
-            </label>
-          </span>
-        </div>
-
-        <div class="box flat">
+        <div class="pa-top">
           <form class="aucform" id="aucform" autocomplete="off">
             <input id="a-title" placeholder="название лота…" aria-label="Название лота">
-            <input id="a-sum" type="text" inputmode="decimal" autocomplete="off" placeholder="ставка" aria-label="Ставка">
-            <button class="btn" type="submit">Добавить</button>
+            <input id="a-sum" type="text" inputmode="decimal" autocomplete="off" placeholder="₽" aria-label="Ставка">
+            <button class="btn" type="submit"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Добавить лот</button>
           </form>
-          <div class="aerr" id="a-err"></div>
-          <div class="auctools">
-            <input id="l-search" placeholder="Поиск среди лотов" autocomplete="off" aria-label="Поиск среди лотов">
-            <button class="chip" id="t-pct" type="button" title="Показывать проценты или суммы">%</button>
-            <button class="chip" id="t-sort" type="button" title="Порядок списка">по ставке</button>
-            <button class="chip" id="t-new" type="button" title="Очистить и начать новый аукцион">новый</button>
-            <span class="aucsum" id="aucsum"></span>
+          <label class="pa-search"><span class="vh">Поиск среди лотов</span><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>
+            <input id="l-search" placeholder="Поиск среди лотов…" autocomplete="off">
+          </label>
+        </div>
+        <div class="aerr" id="a-err"></div>
+        <div class="queue" id="queue"></div>
+        <div class="lots" id="lots"></div>
+        <div class="pa-bar">
+          <div class="pa-grp">
+            <button class="pa-b" id="open-cfg" type="button" title="Настройки аукциона"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"></path></svg>Настройки</button>
+            <button class="pa-b" id="auc-paste" type="button" title="Вставить список лотов целиком"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12"></path><path d="M3.5 6h.01M3.5 12h.01M3.5 18h.01"></path></svg>Вставить списком</button>
+            <button class="pa-b sq" id="t-pct" type="button" title="Показывать проценты или суммы">%</button>
+            <button class="pa-b" id="t-sort" type="button" title="Порядок списка">по ставке</button>
           </div>
-          <div class="queue" id="queue"></div>
-          <div class="lots" id="lots"></div>
-          <div class="aucacts">
-            <button class="btn ghost" id="open-cfg" type="button">Настройки</button>
-            <button class="btn ghost" id="auc-paste" type="button">Вставить списком</button>
-          </div>
+          <span class="aucsum" id="aucsum"></span>
+          <button class="btn pa-new" id="t-new" type="button" title="Очистить и начать новый аукцион">Новый аукцион</button>
         </div>
 
         <div class="box conn" id="connbox">
@@ -633,26 +750,41 @@
       </div>
 
       <div class="wheelcol">
+        <div class="tbar">
+          <button class="tval" id="tval" type="button" title="Нажмите, чтобы задать время">10:00</button>
+          <input id="tedit" type="text" inputmode="numeric" hidden placeholder="10:00" aria-label="Время таймера">
+          <div class="tctl">
+            <button class="btn" id="tstart" type="button">Старт</button>
+            <button class="btn ghost" id="treset" type="button">Сброс</button>
+            <b class="tstate" id="tstate"></b>
+          </div>
+          <span class="tright">
+            <span class="tquick">
+              <button class="chip" data-add="-600" type="button" title="Убавить 10 минут">&#8722;10</button>
+              <button class="chip" data-add="-300" type="button" title="Убавить 5 минут">&#8722;5</button>
+              <button class="chip" data-add="-60" type="button" title="Убавить минуту">&#8722;1</button>
+              <button class="chip" data-add="60" type="button" title="Добавить минуту">+1</button>
+              <button class="chip" data-add="300" type="button" title="Добавить 5 минут">+5</button>
+              <button class="chip" data-add="600" type="button" title="Добавить 10 минут">+10</button>
+            </span>
+            <label class="chip toggle" title="Каждая новая ставка продлевает таймер">
+              <input type="checkbox" id="tauto"> ставка даёт
+              <input type="text" id="taddq" inputmode="numeric" class="mini" aria-label="Секунд за ставку"> сек
+            </label>
+          </span>
+        </div>
         <div class="wheelwrap">
           <div class="needle"></div>
           <div class="stage">
             <svg viewBox="0 0 300 300" aria-hidden="true">
-              <defs>
-                <linearGradient id="rimg" x1="0" y1="0" x2="1" y2="1">
-                  <stop offset="0" stop-color="#f2f4ef"></stop><stop offset=".22" stop-color="#9aa094"></stop>
-                  <stop offset=".48" stop-color="#eceee8"></stop><stop offset=".74" stop-color="#8c9286"></stop>
-                  <stop offset="1" stop-color="#dfe2da"></stop>
-                </linearGradient>
-              </defs>
-              <circle cx="150" cy="150" r="147" fill="url(#rimg)"></circle>
+              <circle cx="150" cy="150" r="149" fill="#2a2a2a"></circle>
               <g id="wheel"></g>
-              <circle cx="150" cy="150" r="36" fill="rgba(236,239,233,.62)" stroke="rgba(255,255,255,.7)" stroke-width="1"></circle>
-              <circle cx="150" cy="150" r="24" fill="none" stroke="rgba(120,126,116,.5)" stroke-width="1"></circle>
-              <circle cx="150" cy="150" r="12" fill="var(--bg)" stroke="#cfd3cb" stroke-width="2"></circle>
+              <circle cx="150" cy="150" r="30" fill="#1c1c1c" stroke="#3d3d3d" stroke-width="1.5"></circle>
+              <circle cx="150" cy="150" r="6" fill="#90caf9"></circle>
             </svg>
             <div class="gloss"></div>
           </div>
-          <div class="wempty" id="wempty">Добавьте лот —<br>он станет сектором диска</div>
+          <div class="wempty" id="wempty">Добавьте лот —<br>он станет сектором колеса</div>
         </div>
         <div class="wnote" id="wheelnote"></div>
         <div class="winner" id="winner"></div>
@@ -1687,15 +1819,18 @@
   /* --- отрисовка --- */
   /* Сектора диска — материалы сайта: шалфей, хвоя, ценник, мох, скотч, олива,
      серебро, ночь. Светлые и тёмные чередуются, соседей не перепутать. */
+  /* цвета секторов — яркие и легко различимые, как в Pointauc; текст на них тёмный */
   var WHEEL=[
-    ['hsl(calc(var(--h) - 4) calc(var(--s) * 1.05) 69%)',1],
-    ['hsl(calc(var(--h) + 33) calc(var(--s) * .6) 24%)',0],
-    ['#efd477',1],
-    ['hsl(calc(var(--h) + 25) calc(var(--s) * .58) 40%)',0],
-    ['#e9dfc4',1],
-    ['hsl(calc(var(--h) - 16) calc(var(--s) * .38) 22%)',0],
-    ['#c8ccc4',1],
-    ['hsl(calc(var(--h) + 40) calc(var(--s) * .45) 13%)',0]
+    ['#e57373',1],
+    ['#64b5f6',1],
+    ['#ffd54f',1],
+    ['#81c784',1],
+    ['#ba68c8',1],
+    ['#ff8a65',1],
+    ['#4dd0e1',1],
+    ['#f06292',1],
+    ['#aed581',1],
+    ['#9575cd',1]
   ];
   function wheelIdx(i,n){var k=i%WHEEL.length;if(n>1&&i===n-1&&k===0)k=2;return k}
   function lotColor(i,n){return WHEEL[wheelIdx(i,n)][0]}
@@ -1759,7 +1894,7 @@
           '<small>'+(cfg.showPct===false?money(l.sum):pctStr(pct)+'% · '+money(l.sum))+'</small></div>'+
         '<input class="lsum" data-sum="'+l.id+'" value="'+money(l.sum)+'" inputmode="decimal" '+
           'title="Текущая ставка — можно исправить">'+
-        '<input class="ladd" data-addto="'+l.id+'" placeholder="+" inputmode="decimal" '+
+        '<input class="ladd" data-addto="'+l.id+'" placeholder="₽" inputmode="decimal" '+
           'title="Докинуть к ставке: впишите сумму и нажмите плюс или Enter">'+
         '<button class="icon lplus" data-plus="'+l.id+'" title="Добавить к ставке">+</button>'+
         '<button class="icon del lx" data-lot="'+l.id+'" title="Убрать лот">×</button></div>';
@@ -1791,7 +1926,7 @@
       var gh=[],k,SEG=8;
       for(k=0;k<SEG;k++){
         gh.push('<path d="'+arc(150,150,140,k*360/SEG,(k+1)*360/SEG)+
-          '" fill="hsl(calc(var(--h) + 38) calc(var(--s) * .45) '+(10+(k%2)*2.5).toFixed(1)+'%)" '+
+          '" fill="hsl(0 0% '+(17+(k%2)*3).toFixed(1)+'%)" '+
           'stroke="rgba(0,0,0,.3)" stroke-width="1"></path>');
       }
       gh.push('<circle cx="150" cy="150" r="128" fill="none" stroke="rgba(233,223,196,.25)" '+
@@ -3023,10 +3158,10 @@
     var b=this;
     if(lots.length&&!newArm){
       b.textContent='стереть все '+lots.length+' '+plural(lots.length,'лот','лота','лотов')+'?';b.classList.add('armed');
-      newArm=setTimeout(function(){newArm=null;b.textContent='новый';b.classList.remove('armed')},3500);
+      newArm=setTimeout(function(){newArm=null;b.textContent='Новый аукцион';b.classList.remove('armed')},3500);
       return;
     }
-    clearTimeout(newArm);newArm=null;b.textContent='новый';b.classList.remove('armed');
+    clearTimeout(newArm);newArm=null;b.textContent='Новый аукцион';b.classList.remove('armed');
     clearTimeout(pendingT);pendingT=null;pendingOut=null;
     lots=[];lastWin=null;lastResult=null;resetRound();showResult(null);
     timerReset();ui2.q='';$('#l-search').value='';lotsChanged();
