@@ -563,7 +563,30 @@
   .pa-spinhead{display:flex;align-items:center;gap:16px;margin-bottom:10px}
   .pa-back{border-radius:4px}
   .pa-spinsum{font:800 17px/1 var(--cond);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
-  .pa-spingrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(340px,440px);gap:40px;align-items:center}
+  .pa-spingrid{display:grid;grid-template-columns:minmax(220px,310px) minmax(0,1fr) minmax(290px,400px);
+    grid-template-areas:"list wheel side";gap:clamp(18px,2.2vw,32px);align-items:center}
+  .pa-wlist{grid-area:list;min-width:0;align-self:start;max-height:calc(100vh - 230px);overflow-y:auto;overscroll-behavior:contain;
+    padding:12px;border-radius:8px;background:var(--pa-row);border:1px solid var(--line)}
+  .pa-spingrid .wheelcol{grid-area:wheel}
+  .pa-spinside{grid-area:side}
+  .pa-wl-h{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:0 2px 10px}
+  .pa-wl-h b{font:800 17px/1 var(--cond);letter-spacing:.06em;text-transform:uppercase;color:var(--ink)}
+  .pa-wl-h span{font:700 13px/1 var(--sans);color:var(--muted)}
+  .pa-wl-empty{padding:8px 2px;font-size:14px;line-height:1.5;color:var(--muted)}
+  .pa-wl-r{display:grid;grid-template-columns:12px minmax(0,1fr) auto;align-items:center;gap:10px;padding:8px 10px;margin-bottom:4px;
+    border-radius:6px;background:#2b2b2b;transition:opacity .3s,background .3s}
+  .pa-wl-r i{width:12px;height:12px;border-radius:3px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+  .pa-wl-t{min-width:0;font:800 18px/1.05 var(--cond);letter-spacing:.02em;text-transform:uppercase;color:var(--ink);overflow-wrap:break-word}
+  .pa-wl-t small{display:block;margin-top:3px;font:500 12px/1.2 var(--sans);letter-spacing:0;text-transform:none;color:var(--dim)}
+  .pa-wl-s{font:700 11.5px/1 var(--sans);white-space:nowrap;padding:5px 8px;border-radius:12px;color:var(--sage);box-shadow:inset 0 0 0 1px var(--pa-edge)}
+  .pa-wl-r.duel{background:rgba(144,202,249,.1)}
+  .pa-wl-r.duel .pa-wl-s{background:rgba(144,202,249,.18)}
+  .pa-wl-r.win{background:var(--pa-soft);box-shadow:inset 0 0 0 1px var(--sage)}
+  .pa-wl-r.win .pa-wl-s{background:var(--sage);color:var(--onsage);box-shadow:none}
+  .pa-wl-r.out{opacity:.5;background:transparent;box-shadow:inset 0 0 0 1px var(--line)}
+  .pa-wl-r.out .pa-wl-t{text-decoration:line-through;text-decoration-thickness:2px;color:var(--muted)}
+  .pa-wl-r.out .pa-wl-s{color:var(--warn);box-shadow:inset 0 0 0 1px rgba(229,138,107,.5)}
+
   .pa-spinside{min-width:0}
   #auction .pa-spinside .winner{margin:0 0 14px;text-align:left}
   #auction .pa-spinside .winner .wn{font-size:54px}
@@ -670,12 +693,17 @@
   body.screen .pa-right{position:static}
   body.screen #auction .tval{font-size:clamp(64px,16vh,220px)}
   body.screen #auction .wheelwrap{max-width:min(84vh,1100px)}
-  body.screen .pa-spingrid{grid-template-columns:minmax(0,1fr) minmax(0,34%)}
+  body.screen .pa-spingrid{grid-template-columns:minmax(0,24%) minmax(0,1fr) minmax(0,28%);grid-template-areas:"list wheel side";align-items:center}
+  body.screen .pa-wlist{max-height:86vh}
+  body.screen .pa-wl-t{font-size:clamp(18px,2.4vh,30px)}
+  body.screen .pa-wl-s{font-size:clamp(11px,1.4vh,16px)}
   body.screen #auction .pa-spinside .winner .wn{font-size:clamp(46px,7vh,100px)}
   body.screen #auction .lots{max-height:84vh}
 
   @media (max-width:1060px){
     .pa-lots,.pa-spingrid{grid-template-columns:minmax(0,1fr)}
+    .pa-spingrid{grid-template-areas:"wheel" "side" "list"}
+    .pa-wlist{max-height:none}
     .pa-right{position:static;order:-1;max-width:520px;width:100%;margin:0 auto}
     #auction .wheelcol{max-width:560px;width:100%;margin:0 auto}
     #auction .pa-spinside .winner{text-align:center}
@@ -798,6 +826,7 @@
         <span class="pa-spinsum" id="pa-spinsum"></span>
       </div>
       <div class="pa-spingrid">
+        <div class="pa-wlist" id="pa-wlist" aria-live="polite"></div>
         <div class="wheelcol">
           <div class="wheelwrap">
             <div class="needle"></div>
@@ -1818,7 +1847,9 @@
   }
 
   /* --- раунды (для режима на выбывание) --- */
-  function resetRound(){pool=null;roundNo=0;plan=null;duel=null}
+  /* кто и в каком порядке вылетел в текущей серии; после финала — итог прошлой серии */
+  var outLog=[], lastOut=[];
+  function resetRound(){pool=null;roundNo=0;plan=null;duel=null;outLog=[]}
   function activeLots(){
     if(cfg.format==='battle'&&duel&&duel.length===2)return duel;
     return pool||lots;
@@ -1937,6 +1968,7 @@
     }
     drawWheel();
     var pss=$('#pa-spinsum');if(pss)pss.textContent=$('#aucsum').textContent;
+    renderWheelList();
     $('#wheelnote').textContent=cfg.format==='normal'
       ? ''
       : 'Сектор показывает шанс вылететь: чем меньше ставка, тем больше сектор';
@@ -2111,6 +2143,7 @@
     if(flushWin()){refreshCommit().then(function(){spin()});return}
     /* отпечаток обязан описывать ровно тот состав, что крутится сейчас */
     if(CRYPTO_OK&&commit&&!spinning&&commit.snap!==snapshot(lots)){refreshCommit().then(function(){spin()});return}
+    if(!pool)lastOut=[];
     var list=activeLots();
     if(spinning||list.length<2)return;
     var w=weights(list), tot=w.reduce(function(a,b){return a+b},0);
@@ -2222,6 +2255,7 @@
       var total=sum(lots);
       if(cfg.format!=='normal'){
         pool=(pool||lots.slice()).filter(function(l){return l.id!==chosen.id});
+        outLog.push(chosen.id);
         duel=null;roundNo++;
         if(pool.length===1)finish(pool[0],total,proof);
         else{
@@ -2244,6 +2278,7 @@
                      dropout:cfg.format!=='normal'?cfg.dropout:null});
     history=history.slice(0,40);
     revealed=proof?{seed:proof.seed,hash:proof.hash,snap:proof.snap,format:cfg.format,dropout:cfg.dropout}:null;
+    lastOut=outLog.slice();
     resetRound();
     seed=null;commit=null;                // следующий прокрут получит новое зерно
     if(cfg.dropWinner!==false){
@@ -2256,6 +2291,7 @@
   /* состав изменился: прошлое раскрытие больше не актуально, нужен новый отпечаток */
   function lotsChanged(){
     flushWin();
+    lastOut=[];
     revealed=null;
     aucSave();renderLots();renderQueue();
     refreshCommit().then(ensurePlan);
@@ -3133,11 +3169,11 @@
   }
   $('#fmtrow').addEventListener('click',function(e){
     var b=e.target.closest('[data-fmt]');if(!b||spinning)return;
-    cfg.format=b.dataset.fmt;resetRound();
+    cfg.format=b.dataset.fmt;resetRound();lastOut=[];
     aucSave();wheelPanel();renderLots();ensurePlan();
   });
   $('#s-drop').addEventListener('change',function(){
-    cfg.dropout=this.value;resetRound();aucSave();renderLots();
+    cfg.dropout=this.value;resetRound();lastOut=[];aucSave();renderLots();
   });
   $('#s-split').addEventListener('input',function(){
     cfg.splitLevel=parseInt(this.value,10)||0;
@@ -3212,6 +3248,38 @@
     resetRound();lotsChanged();
   });
   /* Аукцион в два этапа: сначала лоты и ставки, потом отдельный экран с колесом */
+  /* Список лотов рядом с колесом: цвет сектора, шанс и кто ещё в игре */
+  function renderWheelList(){
+    var el=$('#pa-wlist');if(!el)return;
+    if(!lots.length){el.innerHTML='<div class="pa-wl-h"><b>Лоты</b></div><div class="pa-wl-empty">Лотов пока нет — добавьте их на экране «Лоты».</div>';return}
+    var act=activeLots(), alivePl=alivePool(), outIds=pool?outLog:lastOut;
+    var inAct={},outNo={},i;
+    act.forEach(function(l,k){inAct[l.id]=k+1});
+    outIds.forEach(function(id,k){outNo[id]=k+1});
+    var aliveSum=0;lots.forEach(function(l){if(!outNo[l.id])aliveSum+=l.sum});
+    var rows=lots.slice().sort(function(a,b){
+      var ao=outNo[a.id]||0, bo=outNo[b.id]||0;
+      if(!ao!==!bo)return ao?1:-1;
+      if(ao)return bo-ao;
+      return b.sum-a.sum||a.title.localeCompare(b.title,'ru');
+    });
+    var aliveN=lots.length-outIds.filter(function(id){return lots.some(function(l){return l.id===id})}).length;
+    var duelOn=cfg.format==='battle'&&duel&&duel.length===2&&aliveN>2;
+    el.innerHTML='<div class="pa-wl-h"><b>Лоты</b><span>'+
+      (pool&&outIds.length?'в игре '+aliveN+' из '+lots.length
+        :(!pool&&outIds.length?'итог розыгрыша'+(lastResult&&lastResult.title?' · победил «'+esc(lastResult.title)+'»':'')
+        :lots.length+' '+plural(lots.length,'лот','лота','лотов')))+'</span></div>'+
+      rows.map(function(l){
+        var on=outNo[l.id], win=(lastWin===l.id), seg=inAct[l.id];
+        var c=(!on&&seg)?lotColor(seg-1,act.length):'transparent';
+        var st=win?'победитель':on?('вылетел '+on+'-м'):(duelOn&&seg)?'в дуэли':'в игре';
+        var cls=win?' win':on?' out':(duelOn&&seg)?' duel':'';
+        var pct=on?'':(aliveSum?pctStr(l.sum/aliveSum*100)+'%':'');
+        return '<div class="pa-wl-r'+cls+'"><i style="background:'+c+'"></i>'+
+          '<span class="pa-wl-t">'+esc(l.title)+'<small>'+money(l.sum)+(pct?' · '+pct:'')+'</small></span>'+
+          '<span class="pa-wl-s">'+st+'</span></div>';
+      }).join('');
+  }
   function paStage(w){
     document.body.classList.toggle('pa-wheel',!!w);
     try{ls('kino-pa-stage',w?'wheel':'lots')}catch(e){}
